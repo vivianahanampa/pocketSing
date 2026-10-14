@@ -1,0 +1,12 @@
+<!doctype html><html><head><meta charset="utf-8"><script src="/node_modules/onnxruntime-web/dist/ort.min.js"></script></head><body><script>
+async function bench(name, T, warm, runs) {
+  ort.env.wasm.numThreads = 1; ort.env.wasm.simd = true;
+  const s = await ort.InferenceSession.create(`/models/${name}.onnx`, { executionProviders: ['wasm'] });
+  const x = new ort.Tensor('float32', Float32Array.from({ length: T * 192 }, () => Math.random() - 0.5), [1, T, 192]);
+  for (let i = 0; i < warm; i++) await s.run({ x });
+  const ts = [];
+  for (let i = 0; i < runs; i++) { const t0 = performance.now(); await s.run({ x }); ts.push(performance.now() - t0); }
+  ts.sort((a, b) => a - b); return { p50: ts[Math.floor(runs / 2)], p05: ts[Math.floor(runs * 0.05)], p95: ts[Math.floor(runs * 0.95)] };
+}
+window.bench = bench;
+</script></body></html>

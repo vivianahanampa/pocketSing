@@ -1,0 +1,8 @@
+torch>=2.1
+torchvision
+transformers==4.40.0
+sentencepiece
+einops
+numpy
+safetensors
+protobuf

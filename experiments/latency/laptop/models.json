@@ -1,0 +1,44 @@
+[
+ {
+  "name": "Encoder only",
+  "file": "Encoder_only.pt",
+  "T": 55,
+  "params": 540964,
+  "trace_check_maxdiff": 0.0
+ },
+ {
+  "name": "PocketSign",
+  "file": "PocketSign.pt",
+  "T": 55,
+  "params": 615076,
+  "trace_check_maxdiff": 0.0
+ },
+ {
+  "name": "SiLT",
+  "file": "SiLT.pt",
+  "T": 55,
+  "params": 1064740,
+  "trace_check_maxdiff": 0.0
+ },
+ {
+  "name": "SPOTER",
+  "file": "SPOTER.pt",
+  "T": 55,
+  "params": 1064548,
+  "trace_check_maxdiff": 0.0
+ },
+ {
+  "name": "GCN-BERT",
+  "file": "GCN-BERT.pt",
+  "T": 50,
+  "params": 1875934,
+  "trace_check_maxdiff": 0.0
+ },
+ {
+  "name": "Pose-TGCN",
+  "file": "Pose-TGCN.pt",
+  "T": 50,
+  "params": 3600556,
+  "trace_check_maxdiff": 0.0
+ }
+]

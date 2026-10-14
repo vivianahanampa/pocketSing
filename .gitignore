@@ -1,0 +1,19 @@
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.DS_Store
+# runs, data and weights are not versioned
+Results/
+wandb/
+*.hdf5
+*.h5
+*.npz
+*.npy
+*.pth
+*.pt
+*.onnx
+*.safetensors
+*.bin
+experiments/latency/wasm/node_modules/
+experiments/latency/wasm/models/
+.env

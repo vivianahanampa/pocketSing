@@ -1,0 +1,66 @@
+<!doctype html><html><head><meta charset="utf-8"><script src="/node_modules/onnxruntime-web/dist/ort.min.js"></script></head><body><script>
+// Faithful browser port of Uni-Sign_CSL (2026-10-11): encoder once per sign + cached mT5 decoder, 4-beam search reproducing
+// transformers 4.40 generate(num_beams=4, max_new_tokens=100, length_penalty=1, early_stopping=False), as Uni-Sign's evaluate().
+const NB = 4, EOS = 1, START = 0, MAXLEN = 101, L = 12;
+let enc, dec, feeds0, Le, V;
+async function load() {
+  ort.env.wasm.numThreads = 1; ort.env.wasm.simd = true; const t0 = performance.now();
+  enc = await ort.InferenceSession.create('/models/unisign2/encoder.onnx', { executionProviders: ['wasm'] });
+  dec = await ort.InferenceSession.create('/models/unisign2/decoder_ext.onnx', { executionProviders: ['wasm'], externalData: [{ path: 'decoder_ext.onnx.data', data: '/models/unisign2/decoder_ext.onnx.data' }], extra: { session: { disable_prepacking: '1' } } });
+  const sh = { body: [1, 55, 9, 3], left: [1, 55, 21, 3], right: [1, 55, 21, 3], face_all: [1, 55, 18, 3] }; feeds0 = {};
+  for (const [k, s] of Object.entries(sh)) feeds0[k] = new ort.Tensor('float32', new Float32Array(await (await fetch(`/models/unisign2/in_${k}.bin`)).arrayBuffer()), s);
+  return performance.now() - t0;
+}
+function gatherBatch(t, idx) { // reorder dim 0 of a [B, ...] tensor by idx
+  const per = t.data.length / t.dims[0], out = new Float32Array(t.data.length);
+  idx.forEach((b, i) => out.set(t.data.subarray(b * per, (b + 1) * per), i * per)); return new ort.Tensor('float32', out, t.dims);
+}
+async function predict() {
+  const h = (await enc.run(feeds0)).encoder_hidden_states; Le = h.dims[1];
+  const H = new Float32Array(NB * Le * 768); for (let b = 0; b < NB; b++) H.set(h.data, b * Le * 768);
+  const hs = new ort.Tensor('float32', H, [NB, Le, 768]), mask = new ort.Tensor('int64', new BigInt64Array(NB * Le).fill(1n), [NB, Le]);
+  let seqs = Array.from({ length: NB }, () => [START]), bscore = [0, -1e9, -1e9, -1e9], past = null, steps = 0;
+  const hyps = []; let worst = 1e9, done = false;
+  const addHyp = (tokens, sum, glen) => { const sc = sum / glen;
+    if (hyps.length < NB || sc > worst) { hyps.push([sc, tokens]); if (hyps.length > NB) { const s = hyps.map((x, i) => [x[0], i]).sort((a, b) => a[0] - b[0]);
+        hyps.splice(s[0][1], 1); worst = s[1][0]; } else worst = Math.min(sc, worst); } };
+  while (true) {
+    const f = { encoder_attention_mask: mask, encoder_hidden_states: hs,
+      input_ids: new ort.Tensor('int64', BigInt64Array.from(seqs.map(s => BigInt(s[s.length - 1]))), [NB, 1]),
+      use_cache_branch: new ort.Tensor('bool', [past !== null], [1]) };
+    for (let i = 0; i < L; i++) for (const w of ['decoder', 'encoder']) for (const kv of ['key', 'value']) {
+      const n = `past_key_values.${i}.${w}.${kv}`;
+      f[n] = past ? past[`present.${i}.${w}.${kv}`] : new ort.Tensor('float32', new Float32Array(0), [NB, 12, 0, 64]); }
+    const out = await dec.run(f); steps++; const lg = out.logits.data; V = out.logits.dims[2];
+    // log_softmax + beam score, then top-2*NB over NB*V
+    const top = []; // [score, flatIndex]
+    for (let b = 0; b < NB; b++) { const o = b * V; let mx = -Infinity; for (let j = 0; j < V; j++) if (lg[o + j] > mx) mx = lg[o + j];
+      let se = 0; for (let j = 0; j < V; j++) se += Math.exp(lg[o + j] - mx); const lz = mx + Math.log(se);
+      for (let j = 0; j < V; j++) { const s = lg[o + j] - lz + bscore[b];
+        if (top.length < 2 * NB || s > top[top.length - 1][0]) { top.push([s, b * V + j]); top.sort((a, c) => c[0] - a[0]); if (top.length > 2 * NB) top.pop(); } } }
+    const curLen = seqs[0].length + 1, nb = [];
+    for (let r = 0; r < top.length; r++) { const [s, fi] = top[r], bi = Math.floor(fi / V), tok = fi % V;
+      if (tok === EOS) { if (r >= NB) continue; addHyp(seqs[bi].slice(), s, curLen - 1); } else nb.push([s, tok, bi]);
+      if (nb.length === NB) break; }
+    if (!done) done = hyps.length >= NB && worst >= top[0][0] / (curLen - 1);
+    const idx = nb.map(x => x[2]); seqs = nb.map(([s, tok, bi]) => seqs[bi].concat([tok])); bscore = nb.map(x => x[0]);
+    const np_ = {}; for (const [k, v] of Object.entries(out)) if (k.startsWith('present.') && k.includes('.decoder.')) np_[k] = gatherBatch(v, idx);
+    for (const [k, v] of Object.entries(past || out)) if (k.startsWith('present.') && k.includes('.encoder.')) np_[k] = v; // cross-attention cache: kept from step 1
+    past = np_;
+    if (done || seqs[0].length >= MAXLEN) break;
+  }
+  if (!done) for (let b = 0; b < NB; b++) addHyp(seqs[b], bscore[b], seqs[b].length - 1);
+  const best = hyps.slice().sort((a, b) => b[0] - a[0])[0][1]; const ids = best.length < MAXLEN ? best.concat([EOS]) : best;
+  return { ids, steps };
+}
+async function run(warm, runs) {
+  const log = {};
+  try { log.load_ms = await load(); const r = await predict(); log.ids = r.ids; log.decoder_steps = r.steps; log.enc_len = Le;
+    for (let i = 0; i < warm; i++) await predict();
+    const ts = []; for (let i = 0; i < runs; i++) { const t = performance.now(); await predict(); ts.push(performance.now() - t); }
+    ts.sort((a, b) => a - b); log.p50 = ts[Math.floor(runs / 2)]; log.p05 = ts[Math.floor(runs * 0.05)]; log.p95 = ts[Math.floor(runs * 0.95)];
+  } catch (e) { log.error = String(e && e.message || e); }
+  return log;
+}
+window.run = run;
+</script></body></html>

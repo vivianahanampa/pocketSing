@@ -1,0 +1,6 @@
+<!doctype html><html><head><meta charset="utf-8"><script src="/node_modules/onnxruntime-web/dist/ort.min.js"></script></head><body><script>
+window.probe = async () => { const r = {}; ort.env.wasm.numThreads = 1; ort.env.wasm.simd = true;
+  try { let t = performance.now(); const e = await ort.InferenceSession.create('/models/unisign2/encoder.onnx', { executionProviders: ['wasm'] }); r.enc_load_ms = performance.now() - t; } catch (e) { r.enc_err = String(e.message || e); return r; }
+  try { let t = performance.now(); const d = await ort.InferenceSession.create('/models/unisign2/decoder_ext.onnx', { executionProviders: ['wasm'], externalData: [{ path: 'decoder_ext.onnx.data', data: '/models/unisign2/decoder_ext.onnx.data' }] }); r.dec_load_ms = performance.now() - t; } catch (e) { r.dec_err = String(e.message || e); }
+  return r; };
+</script></body></html>
