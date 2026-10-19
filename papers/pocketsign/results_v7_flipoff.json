@@ -1,0 +1,162 @@
+{
+ "table4_pucp132": {
+  "PocketSign": {
+   "seeds": [
+    80.74,
+    81.17,
+    81.28
+   ],
+   "mean": 81.06,
+   "std": 0.28,
+   "top5_mean": 86.88,
+   "spread": 0.53
+  },
+  "SPOTER": {
+   "seeds": [
+    75.53,
+    77.02,
+    72.55
+   ],
+   "mean": 75.04,
+   "std": 2.28,
+   "top5_mean": 84.36,
+   "spread": 4.47
+  },
+  "SiLT": {
+   "seeds": [
+    74.26,
+    74.89,
+    73.83
+   ],
+   "mean": 74.33,
+   "std": 0.54,
+   "top5_mean": 84.61,
+   "spread": 1.06
+  },
+  "GCN-BERT": {
+   "seeds": [
+    69.89,
+    71.49,
+    69.15
+   ],
+   "mean": 70.18,
+   "std": 1.2,
+   "top5_mean": 84.65,
+   "spread": 2.34
+  }
+ },
+ "lead_pucp132": {
+  "over": "SPOTER",
+  "points": 6.02,
+  "every_pocket_seed_above_every_baseline_seed": true
+ },
+ "table4_lsa64": {
+  "PocketSign": {
+   "top1": 98.75,
+   "top5": 100.0
+  },
+  "SPOTER": {
+   "top1": 96.88,
+   "top5": 99.38
+  },
+  "GCN-BERT": {
+   "top1": 97.5,
+   "top5": 100.0
+  }
+ },
+ "seeds": {
+  "lsa64": [
+   98.75,
+   97.81,
+   98.75,
+   99.69
+  ],
+  "pucp132": [
+   80.74,
+   81.17,
+   81.28
+  ]
+ },
+ "table3": {
+  "lsa64": {
+   "pocket": 98.75,
+   "pocket_pc": 98.75
+  },
+  "pucp132": {
+   "pocket": 80.74,
+   "pocket_pc": 80.66
+  }
+ },
+ "table6": {
+  "p132": {
+   "meanpool": 75.53,
+   "meanpool_gate": 79.47,
+   "cls": 80.53,
+   "cls_gate": 80.74,
+   "d_mean": 3.94,
+   "d_cls": 0.21
+  },
+  "lsa64": {
+   "meanpool": 98.75,
+   "meanpool_gate": 99.38,
+   "cls": 100.0,
+   "cls_gate": 100.0,
+   "d_mean": 0.63,
+   "d_cls": 0.0
+  }
+ },
+ "aug": {
+  "full": 80.74,
+  "none": 73.72,
+  "nomixup": 80.43,
+  "nodrop": 79.57,
+  "spatial": 78.3,
+  "temporal": 79.47,
+  "cost_none": 7.02,
+  "cost_no_temporal": 2.44,
+  "cost_no_spatial": 1.27,
+  "cost_no_mixup": 0.31,
+  "cost_no_region_drop": 1.17
+ },
+ "face": {
+  "kp54": [
+   78.94,
+   78.51,
+   78.94
+  ],
+  "kp54_mean": 78.79,
+  "kp96": [
+   80.85,
+   80.53,
+   80.43
+  ],
+  "kp96_mean": 80.6,
+  "loss": 1.81
+ },
+ "paired_lsa64": {
+  "n": 320,
+  "diff": 2.19,
+  "ci": [
+   0.62,
+   3.75
+  ],
+  "pocket_wins": 7,
+  "unisign_wins": 0,
+  "p": 0.016,
+  "unisign_acc": 96.56,
+  "pocket_acc": 98.75
+ },
+ "paired_pucp132": {
+  "n": 940,
+  "diff": -0.74,
+  "ci": [
+   -2.77,
+   1.17
+  ],
+  "pocket_wins": 41,
+  "unisign_wins": 48,
+  "p": 0.525,
+  "unisign_acc": 81.49,
+  "pocket_acc": 80.74
+ }
+}

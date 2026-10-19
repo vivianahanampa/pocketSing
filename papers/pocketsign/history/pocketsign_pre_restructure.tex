@@ -1,0 +1,898 @@
+% PocketSign -- SCITEPRESS conference format (transposed from the Springer
+% CCIS/LNCS version in ../paper_final_ac/pocketsign.tex).
+
+\documentclass[a4paper,twoside]{article}
+
+\usepackage{epsfig}
+\usepackage{subcaption}
+\usepackage{calc}
+\usepackage{amssymb}
+\usepackage{amstext}
+\usepackage{amsmath}
+\usepackage{amsthm}
+\usepackage{multicol}
+\usepackage{pslatex}
+\usepackage{apalike}
+% algorithm2e ships with the SCITEPRESS template but this paper uses no
+% algorithm environments. Guarded so the file also builds where the package
+% is not installed; on Overleaf it loads exactly as before.
+\IfFileExists{algorithm2e.sty}{\usepackage{algorithm2e}}{%
+  % SCITEPRESS.sty calls \SetAlCapHSkip unconditionally; stub it so the file
+  % still builds where algorithm2e is absent. Overleaf takes the branch above.
+  \providecommand{\SetAlCapHSkip}[1]{}%
+  \providecommand{\SetAlCapNameFnt}[1]{}%
+  \providecommand{\AlCapFnt}{}}
+\usepackage[bottom]{footmisc}
+\usepackage{booktabs}
+\usepackage{pifont}
+\usepackage{tikz}
+\usepackage{colortbl}  % Table 4 row shading
+\usetikzlibrary{arrows.meta,positioning,fit}
+\definecolor{figink}{HTML}{0B0B0B}\definecolor{figinktwo}{HTML}{52514E}
+\definecolor{figaxis}{HTML}{C3C2B7}\definecolor{figbox}{HTML}{F1F0EB}
+\definecolor{figblue}{HTML}{2A78D6}\definecolor{figbluelight}{HTML}{CDE2FB}
+\definecolor{deltapos}{HTML}{1B7F3A}\definecolor{deltaneg}{HTML}{C0392B}  % + / - differences in tables
+\definecolor{freerow}{HTML}{E3EEFB}\definecolor{pretrow}{HTML}{FCE4D6}  % Table 4: no external data / pretrained
+\definecolor{figaqua}{HTML}{1BAF7A}
+% ---- VERSION 7: Uni-Sign on PUCP-132 (Table 3, Section 5.1); macro names kept from version 5 ----
+% 20-epoch fine-tune (paper_132_signal/pucp_132/unisign_pose_log.txt): the 80-epoch window covers the whole run,
+% so the rule is the single-epoch minimum of validation loss = epoch 14.
+\newcommand{\UniThirty}{82.87}      % PUCP-132, first 200 epochs of the 2,000-epoch run: min 80-epoch MA of dev loss = epoch 199
+\newcommand{\UniThirtyPC}{80.90}    % per-class top-1 at that checkpoint
+\newcommand{\UniThirtyLo}{82.23}    % lowest of the other three rules within 200 epochs (best dev accuracy, epoch 185)
+\newcommand{\UniThirtyHi}{82.98}    % highest of the other three rules within 200 epochs (single-epoch min dev loss, epoch 155)
+\pgfmathsetmacro{\UniThirtySpreadRaw}{\UniThirtyHi-\UniThirtyLo}
+\newcommand{\UniThirtySpread}{\pgfmathprintnumber[fixed,precision=2]{\UniThirtySpreadRaw}}
+\newcommand{\UniThirtyLoT}{\pgfmathprintnumber[fixed,zerofill,precision=1]{\UniThirtyLo}}
+\newcommand{\UniThirtyHiT}{\pgfmathprintnumber[fixed,zerofill,precision=1]{\UniThirtyHi}}
+\pgfmathsetmacro{\DeltaThirtyRaw}{81.28-\UniThirty}  % 2026-10-19: best seed s381 (three-seed mean 81.06; seed 379 80.74)
+\newcommand{\DeltaThirty}{\pgfmathprintnumber[fixed,precision=2,showpos,assume math mode=true]{\DeltaThirtyRaw}}
+% ---- VERSION 7: PUCP-132 values still training (red in the PDF). Runs: final-code/Results/checkpoints/p132_*,
+% Pocket-sign/Results/checkpoints/p132_pocket6k_s*; job lists Pocket-sign/scripts/jobs_p132*.txt ----
+\newcommand{\UniWasmMs}{3{,}180}\newcommand{\UniWasmLoad}{6.4}\newcommand{\UniWasmRatio}{935}  % Uni-Sign browser timing (wasmbench/wasm_unisign2.json)
+\newcommand{\edit}[1]{\textcolor{red}{#1}}  % new edits awaiting Viviana's approval; unwrap once approved
+\newcommand{\todo}[1]{\textcolor{red}{[#1]}}  % AUTHOR items from the VISAPP revision brief
+\newcommand{\pend}[1]{\textcolor{red}{\textbf{[#1]}}}
+\definecolor{waitpurple}{RGB}{120,40,220}\newcommand{\waiting}[1]{\textcolor{waitpurple}{#1}}  % results still running (2026-10-12); update when they finish
+\definecolor{editgreen}{RGB}{0,140,60}\newcommand{\gedit}[1]{\textcolor{editgreen}{#1}}  % Harvy's changes (vs the 2026-10-12 00:15 version he started from)
+\definecolor{editblue}{RGB}{0,90,255}\newcommand{\bedit}[1]{\textcolor{editblue}{#1}}  % new results added to Harvy's version (2026-10-13); unwrap once approved
+\definecolor{editpurple}{RGB}{160,0,160}\newcommand{\pedit}[1]{\textcolor{editpurple}{#1}}  % 2026-10-19: Last-tasks edits on Harvy's version; unwrap once approved
+\newcommand{\PSpoterT}{\pedit{77.02}}\newcommand{\PSpoterF}{\pedit{84.79}}  % Table 4, best seed by top-1 (2026-10-19, V: best seed, all models); seed 380. Means in the appendix
+\newcommand{\PSiltT}{\pedit{74.89}}\newcommand{\PSiltF}{\pedit{84.79}}  % seed 380
+\newcommand{\PGcnT}{\pedit{71.49}}\newcommand{\PGcnF}{\pedit{85.11}}  % seed 380
+\newcommand{\PPocketT}{\pedit{\textbf{81.28}}}\newcommand{\PPocketF}{\pedit{\textbf{86.91}}}   % best seed: fo_p132_pocket_s381
+\newcommand{\PLead}{\pedit{0.96}}      % PocketSign minus best baseline, best seeds (2026-10-19: 81.28 - Pose-TGCN* 80.32; three-seed means gave 2.30)
+\newcommand{\PLeadCount}{three}        % corpora on which PocketSign leads (of five)
+\newcommand{\PTmp}{75.53}\newcommand{\PTmpg}{79.47}\newcommand{\PTmpD}{$+3.94$}   % Table 6, seed 379
+\newcommand{\PTcls}{80.53}\newcommand{\PTclsg}{\textbf{80.74}}\newcommand{\PTclsD}{$\mathbf{+0.21}$}
+\newcommand{\PGateCount}{seven}           % settings (of eight) where the gate helps
+\newcommand{\PGateNoHelp}{The one setting where it does not help is LSA64 with the CLS token ($\pm0.00$), where both configurations reach 100\%.}
+\newcommand{\PAugFull}{80.74\%}\newcommand{\PAugNone}{73.72\%}\newcommand{\PAugNoneCost}{7.02}
+\newcommand{\PAugNoTempCost}{2.44}\newcommand{\PAugNoSpatCost}{1.27}\newcommand{\PAugMix}{less than one point (80.43\%)}\newcommand{\PAugDrop}{1.17 points (79.57\%)}
+\newcommand{\PAugDriver}{driven mostly by the temporal transforms rather than the spatial ones}
+% Uni-Sign pretrained on Chinese (released weights, fine-tuned by us) vs on American Sign Language (published results only)
+\newcommand{\UniCSL}{Uni-Sign\textsubscript{CSL}}
+\newcommand{\UniASL}{Uni-Sign\textsubscript{ASL}}
+\newcommand{\cmark}{\ding{51}}
+\newcommand{\xmark}{\ding{55}}
+\usepackage{SCITEPRESS}     % Please add other packages that you may need BEFORE the SCITEPRESS.sty package.
+
+
+% Narrow two-column measure plus long model names leaves few break points.
+\emergencystretch=1.2em
+
+
+% Float placement. Eleven floats in eleven pages queue up behind LaTeX's default
+% limits, and every starred float in a two-column layout may only sit at the top
+% of a page -- so each one drifts a page past the text that refers to it. Raising
+% the fractions lets a page hold more float, and \FloatBarrier keeps a float from
+% escaping past the end of its own section.
+\usepackage{placeins}
+\renewcommand{\topfraction}{0.92}
+\renewcommand{\bottomfraction}{0.75}
+\renewcommand{\textfraction}{0.06}
+\renewcommand{\floatpagefraction}{0.70}
+\renewcommand{\dbltopfraction}{0.92}      % starred floats, top of page
+\renewcommand{\dblfloatpagefraction}{0.70}
+\setcounter{topnumber}{3}
+\setcounter{bottomnumber}{2}
+\setcounter{totalnumber}{4}
+\setcounter{dbltopnumber}{3}
+\setlength{\textfloatsep}{9pt plus 2pt minus 2pt}\setlength{\dbltextfloatsep}{9pt plus 2pt minus 2pt}\setlength{\floatsep}{8pt plus 2pt minus 2pt}\setlength{\intextsep}{8pt plus 2pt minus 2pt}
+
+
+\begin{document}
+
+
+\title{\pedit{PocketSign: Lightweight, Interpretable Sign Language Recognition for Low-Resource Languages}}
+
+
+% ANONYMISED FOR REVIEW. Restore the author block 
+\author{\authorname{Anonymous}
+\affiliation{Anonymous Institution}
+\email{anonymous@example.com}
+}
+
+
+\keywords{Sign Language Recognition, Efficient Models, Low-Resource Languages, Pose Estimation, Edge Deployment.}
+
+
+\abstract{\pedit{Isolated sign language recognition has advanced through larger models and more pretraining, but most sign languages have a few thousand clips at most, no pretrained backbone, and often no GPU where the system would run. We present \textbf{PocketSign}, a \textbf{0.61M-parameter} pose-based transformer trained from scratch on the target corpus. A \emph{keypoint gate} weights each of its 192 input coordinates per clip, so every weight belongs to a named body keypoint. On five small corpora in three sign languages, PocketSign leads every model without external data that we reproduced in the same pipeline. Against a $\sim$1{,}000$\times$ larger system pretrained on 1{,}985 hours of Chinese Sign Language and fine-tuned under the same checkpoint rule, it is 3.44 points ahead on Argentinian and 1.59 behind on Peruvian Sign Language. It recognises a sign in 3.6\,ms on a server CPU, where the pretrained system needs 2.7\,s, 3.4\,ms in a browser and 1.3\,ms on a laptop CPU.} \gedit{We release a new studio recording of 100 Peruvian signs by 50 signers (4{,}996 clips).} The gate adds up to 9.3 points where clips per sign are fewest, and its weighting separates one-handed from two-handed signs at AUC 0.89 against expert annotation.}
+
+
+\onecolumn \maketitle \normalsize \setcounter{footnote}{0} \vfill
+
+
+\section{\uppercase{Introduction}}
+\label{sec:intro}
+
+
+
+\begin{table*}[!t]
+\centering
+\caption{What pretraining-based pose models require. Encoder parameter counts marked $^{*}$ are
+estimated by us from public checkpoints or configurations, since not all are reported.}
+\label{tab:pretrained}
+\begin{tabular}{lccccr}
+\toprule
+ & \textbf{External} & \multicolumn{3}{c}{\textbf{Pretraining objective}} & \textbf{Params at} \\
+\cmidrule(lr){3-5}
+\textbf{Model} & \textbf{data} & Recog. & Reconstr. & Generative & \textbf{inference (M)} \\
+\midrule
+SignBERT~\cite{hu2021signbert}   & \cmark & \cmark & \cmark &        & n/a \\
+SignBERT+~\cite{hu2023signbert+}   & \cmark & \cmark & \cmark &        & 2.34$^{*}$ \\
+BEST~\cite{zhao2023best}           & \cmark & \cmark & \cmark &        & 47.24$^{*}$ \\
+MSLU~\cite{zhou2024scaling}        & \cmark & \cmark & \cmark &        & 25.34$^{*}$ \\
+Uni-Sign~\cite{li2025uni}          & \cmark & \cmark & \cmark & \cmark & 587.75$^{*}$ \\
+\midrule
+\textbf{PocketSign (ours)}           & \xmark &        &        &        & \textbf{0.61} \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+
+
+\noindent Sign language recognition has followed the same path as computer
+vision, where larger backbones and more pretraining have led to higher
+benchmark scores. The strongest current system on WLASL100, Uni-Sign~\cite{li2025uni},
+reaches 92.2\% top-1 accuracy with pose alone (92.3\% when RGB is fused), after generative
+pretraining on American Sign Language video from YouTube-ASL~\cite{uthus2023youtubeasl}. Its \pedit{pose-based} configuration alone has 587M parameters. Reaching 92.2\% took a
+corpus and a compute budget that exist for only a few of the world's more than
+300 sign languages~\cite{un2023signlanguages}. Video corpora of that scale have
+been published for a handful of languages, such as Chinese~\cite{li2025uni} and
+American~\cite{uthus2023youtubeasl} Sign Language, and not for the languages
+this paper is about.
+
+
+Corpora for Mexican~\cite{mexican_LSM}, Brazilian~\cite{Librasil},
+Colombian~\cite{colombian_LSC}, Argentinian~\cite{ronchetti2023lsa64} and
+Peruvian~\cite{bejarano2022perusil} Sign Language are small, heterogeneously
+collected, or the product of community efforts with limited resources. For
+\pedit{such low-resource sign languages}, the large-model
+approach cannot be applied. There is no large annotated corpus to pretrain on,
+no pretrained sign-video backbone for that language, and often no GPU in the
+school, clinic or public office where the system would be used. A method that
+needs all three cannot be adopted by those communities.
+
+
+This paper works within these constraints.
+\textbf{PocketSign} is a \pedit{pose-based} transformer with 0.61M parameters, trained
+from random initialisation on the target language alone. We report its
+accuracy, size and speed. For most low-resource languages there is no pretrained sign-language \pedit{model} to fine-tune, and the pretrained models that do exist come from other sign languages, where transfer does not reliably close the gap (Section~\ref{sec:pretrain}). A large model is also costly at inference as well as at training time, on whatever hardware the deployment site has (Section~\ref{sec:latency}).
+
+
+\noindent The contributions of this work are as follows.
+\begin{enumerate}
+\item \textbf{A small model that matches much larger ones.} PocketSign is a pose-based transformer trained from scratch, without pretraining, since large pretraining corpora are rarely available for low-resource sign languages. It is \pedit{$\sim$1{,}000$\times$ smaller (956$\times$ fewer parameters)} than a large system pretrained on a high-resource sign language, yet reaches comparable accuracy once that system is fine-tuned on low-resource targets under the same checkpoint rule. Against pose models \pedit{trained from scratch and reproduced} in one shared pipeline, it \pedit{is ahead on every benchmark we tested} (Sections~\ref{sec:pretrain} and~\ref{sec:benchmarks}).
+\item \textbf{Lightweight to deploy.} We time every model on several execution targets, including a consumer laptop, and report what each one costs on the hardware where it would actually run. PocketSign is the fastest of the models \pedit{trained from scratch} on every device we timed. Its small size makes it practical on modest hardware, unlike large pretrained systems, whose size limits where they can run (Section~\ref{sec:latency}).
+\item \textbf{Interpretable by design.} PocketSign includes a       \emph{keypoint gate} that weights each body keypoint per clip on the forward path, so its weights show what the model could actually use, unlike attention maps read off after training. Each weight maps to a named keypoint, so every prediction can be drawn back onto the body. Without supervision, the gate learns to switch off the non-dominant hand for one-handed signs and keep both hands for two-handed ones, matching sign phonology. %It also improves accuracy?
+      (Section~\ref{sec:gate_results}).
+\end{enumerate}
+
+% \begin{enumerate}
+% \item A pose-only transformer for isolated sign language recognition with
+%       0.61M parameters and 2.46\,MB of weights, trained from scratch,
+%       that, against pretraining-free pose models retrained in one shared pipeline, leads on Peruvian Sign Language by \PLead{} points and on WLASL100 by 1.81 over three seeds, is within 0.63 points of the best pretraining-free model on MSASL100 and LSA64, and is the fastest of them on every device we timed (Sections~\ref{sec:benchmarks} and~\ref{sec:latency}). On ASL-Citizen100, a graph model is 8.38 points ahead and PocketSign is weakest on the shortest clips. %We could remove this last sentence. It should be stated some where else since it's a real limitation, but putting it in our contributions feels like going too much against us 
+% \item Evidence on the pretraining question for the two low-resource languages
+%       we target. We took a 587M-parameter system pretrained on Chinese Sign
+%       Language and fine-tuned it on each target. Under the same checkpoint rule for both models, PocketSign is 2.50 points ahead on Argentinian and 1.81 points behind on Peruvian, with 956 times fewer parameters
+%       (Sections~\ref{sec:pretrain} and~\ref{sec:benchmarks}).
+% \item A deployment analysis across five execution targets, including a
+%       consumer laptop, showing what each model costs where it would run (Section~\ref{sec:latency}).
+% \item A \emph{keypoint gate} that acts on the forward path rather than being
+%       read off after training. It adds up to 9.3 accuracy points on the corpus with the fewest clips per sign and 3 to 4 on MSASL100,  and most of its gain comes from computing the weighting per clip rather than once per corpus, and the weighting it learns tracks a
+%       phonological property of the signs (Section~\ref{sec:gate_results}).
+% \item \gedit{A new studio recording of Peruvian Sign Language, 100 signs performed once each by 50 signers (4{,}996 clips), which together with 931 clips cut from two continuous corpora forms PUCP-132, a 132-sign, 5{,}927-clip benchmark with signer-independent studio splits. It will be released on acceptance with the code, the weights and the ONNX export (Section~\ref{sec:setup}).}
+% \end{enumerate}
+
+
+
+\section{\uppercase{Related Work}}
+\label{sec:related}
+
+This section first reviews pose-based recognisers, that for the purposes of this paper, we separate into two groups: models trained only on the target corpus, and models pretrained on external data and then fine-tuned on the target (Section~\ref{sec:related_models}). It then covers how their efficiency is measured and how they are deployed (Section~\ref{sec:related_eff}), and how their predictions are explained (Section~\ref{sec:related_interp}).
+
+\subsection{Pose-Based Isolated Sign Recognition}
+\label{sec:related_models}
+
+%Ok so we want to make it just one section on models in general
+\noindent Pose-based recognisers do not process video pixels. A pose estimator first reduces each frame to the two-dimensional positions of body, hand and face keypoints, and the recogniser classifies the resulting sequence. We group them by whether they use data beyond the target corpus.
+
+%Will reorder them. Fris pretraining free models, dropped the pretraining-free term
+\paragraph{Models trained on the target corpus only.} Pose-GRU~\cite{li2020word} reads one frame's keypoint vector per step with a recurrent network. Graph models use the structure of the body instead. ST-GCN~\cite{yan2018spatial}, from skeleton action recognition, alternates graph convolutions over connected joints within a frame with temporal convolutions over the same joint across frames, and Pose-TGCN~\cite{li2020word} learns the dependencies between keypoints rather than fixing them to the skeleton. GCN-BERT~\cite{tunga2021pose} uses a graph convolution for the relations within each frame and a transformer for the relations across frames. SPOTER~\cite{bohavcek2022sign} drops the graph: each frame's flattened keypoint vector is a token for a transformer encoder, and a decoder reads out the class from a single learned query. SiLT~\cite{luna2023interpreting} adds a learned weighting of the input coordinates to SPOTER (Section~\ref{sec:related_interp}). These models need nothing but the target corpus, stay small, and accept any keypoint set, which makes them usable for languages without large corpora. 
+
+% \subsection{Pretraining-Free Pose Models} This was replaced by this ^
+
+
+% \noindent Our direct comparisons take the other route: they train only on the
+% target corpus. Pose-GRU and Pose-TGCN~\cite{li2020word} were introduced with
+% WLASL and remain the standard recurrent and graph baselines.
+% ST-GCN~\cite{yan2018spatial} is the skeleton-action backbone they build on, and
+% GCN-BERT~\cite{tunga2021pose} combines a graph convolution with a transformer.
+% SPOTER~\cite{bohavcek2022sign} and SiLT~\cite{luna2023interpreting} are pose-only transformers, the family this work belongs to. In skeleton action recognition, STA-LSTM~\cite{song2017stalstm} and 2s-AGCN~\cite{shi2019agcn} also weight joints inside the network. Our gate differs because it acts on the raw coordinates before any layer, so each weight still belongs to a keypoint. It is a squeeze-and-excitation-style feature weighting~\cite{hu2018squeeze} applied to the raw input coordinates and conditioned on the clip's mean pose. Our architecture is closest
+% to SPOTER and SiLT, and differs mainly in the keypoint gate described in
+% Section~\ref{sec:gate}. SiLT also scales its input coordinates, but with a
+% single learned vector shared by all clips. Our gate is computed from each
+% clip's average pose, so the weighting changes from sign to sign. The analysis
+% in Section~\ref{sec:gate_results} relies on this.
+
+\paragraph{Models pretrained on external data.} Pretraining on large external corpora followed by fine-tuning on the target dataset is widely used in sign language recognition, and pretrained models currently report the highest accuracies on the main benchmarks. Most pose-based approaches rely on self-supervised objectives adapted from BERT. SignBERT~\cite{hu2021signbert} and its extension SignBERT+~\cite{hu2023signbert+} mask hand-pose tokens during pretraining and reconstruct them through a decoder constrained by a parametric hand model. BEST~\cite{zhao2023best} instead discretises hand and body poses into tokens, so that BERT's masked-token objective can be applied directly. MSLU~\cite{zhou2024scaling} extends pretraining to several corpora covering four sign languages and combines masked pose reconstruction with sign--text contrastive alignment. Uni-Sign~\cite{li2025uni} pretrains generatively on 1{,}985 hours of Chinese Sign Language and handles isolated recognition, continuous recognition and translation as a single translation task. Instead of choosing the sign from a fixed list of classes, it generates its answer as text with mT5, a multilingual text language model. In its \pedit{pose-based} configuration, mT5 accounts for 582M of its 587M parameters and runs for every prediction. Its full configuration also fuses RGB video, so an image backbone runs at inference as well. Being pose-based is therefore not by itself what makes a model small.
+
+For a low-resource language, however, each of these systems needs something
+the language lacks. Their pretraining corpora are in high-resource languages such as American and Chinese Sign Language, so for any other language the benefit has to transfer across languages. Table~\ref{tab:pretrained} summarises what these systems consume. Training on the target corpus alone avoids these requirements, and is the route this work takes.
+
+
+%\subsection{Pretraining-Based Pose Models} This was replaced by this ^
+% \noindent A dominant line of work pretrains a pose encoder on large external
+% corpora and then fine-tunes it. SignBERT~\cite{hu2021signbert} and its successor
+% SignBERT+~\cite{hu2023signbert+} pretrain by masking and reconstructing hand
+% tokens with a hand-model prior; BEST~\cite{zhao2023best} and
+% MSLU~\cite{zhou2024scaling} combine several corpora and objectives.
+% Uni-Sign~\cite{li2025uni} pretrains generatively at the largest scale reported
+% to date and handles isolated recognition, continuous recognition and translation
+% in one framework. Its full configuration also fuses pose with RGB video, so an image backbone runs at inference as well, and even its pose-only configuration, the one we fine-tune in Section~\ref{sec:pretrain}, has 587M parameters. Almost all of them, 582M, belong to mT5-Base, a multilingual text language model. Uni-Sign does not pick the sign from a fixed list of classes but writes out its gloss, so the language model runs for every prediction and counts toward the model's size. Being pose-based is therefore not by itself what makes a model small. Table~\ref{tab:pretrained} summarises what these systems consume.
+
+
+
+
+\subsection{Efficiency in Sign Language Recognition}\label{sec:related_eff}
+\noindent Efficiency claims in sign language recognition are usually made with a single number, most often the parameter count. Parameter count, operation count and latency measure different things, and a model can be better on one and worse on another~\cite{dehghani2022efficiency}. Latency also depends on memory traffic, on how well each operator maps to the hardware and, for small models, on the overhead of the framework that runs them~\cite{fernandez2023framework}. A claim that a model is deployable therefore needs latency measured on the hardware where it would run.
+
+% \noindent Efficiency claims in this area are usually made with a single number, most often the parameter count. Reporting one indicator is insufficient, as a model with fewer parameters can be slower in practice. Latency also depends on memory traffic and on how well an operator maps to the target hardware. We therefore report parameters, and separately measure latency on five execution targets in Section~\ref{sec:latency}, including a consumer laptop, to check whether the ranking by parameters holds there.
+
+
+%Deployed sign language dictionaries~\cite{dict_bohacek,dict_fink,lessons_learned} extract keypoints in the browser and recognise the sign on a server; a recogniser small enough to run in the browser too would remove the server~\cite{edge_inf} and keep the video on the user's device.
+Deployed sign language dictionaries~\cite{dict_bohacek,dict_fink,lessons_learned}
+let users look up a sign by performing it in front of a camera. Some extract
+keypoints in the browser but still recognise the sign on a
+server~\cite{dict_fink,lessons_learned}, which adds connection delays and
+infrastructure to maintain, and users notice the waiting
+time~\cite{dict_bohacek}. A recogniser small enough to run in the browser as
+well removes the server~\cite{edge_inf} and keeps the user's data on the
+device.
+
+\subsection{Interpretability in Sign Language Models}\label{sec:related_interp}
+%New paragraph, want to include ideas about existing interpretability work and what is missing
+\noindent Most interpretability work in sign language recognition explains a trained model after the fact, with saliency maps~\cite{elqoraychy2025xai,pham2025facial} such as Grad-CAM~\cite{selvaraju2017gradcam} or by inspecting attention weights~\cite{dalbianco2024signattention}. Such explanations are computed from the model but are not part of its computation, so they need not reflect what it relied on. For example, very different attention distributions can yield effectively equivalent predictions~\cite{jain2019attention}. Whether this rules attention out as an explanation is still debated~\cite{wiegreffe2019attention}. This motivates models whose explanation is part of how they compute~\cite{rudin2019stop}.
+ 
+Pose input lends itself to this, since each input dimension is a named body point.
+%In skeleton action recognition, STA-LSTM~\cite{song2017stalstm} weights the input joints of every frame, and 2s-AGCN~\cite{shi2019agcn} learns how joints are connected on hidden features. 
+In sign language recognition, SiLT~\cite{luna2023interpreting} scales the input coordinates with one learned vector, but because that vector is shared by every clip it describes the corpus rather than individual signs. Phonological annotations such as ASL-LEX's one- or two-handed labels~\cite{sehyr2021asllex,battison1978lexical} offer a way to check what a model selects, yet they have so far been used only as training targets~\cite{kezar2023improving,tavella2022wlasllex}. To our knowledge, no pose-based recogniser has been checked against such annotations without being trained on them. 
+
+
+\section{\uppercase{Methodology}}
+\label{sec:method}
+
+\noindent This section describes PocketSign in three parts.
+Section~\ref{sec:input} explains how a video becomes the model's input. Section~\ref{sec:arch} describes the model that classifies this sequence and
+how it is trained. Section~\ref{sec:interp} defines how we read the gate's weights and the test we use to compare them with the linguistic structure of signs. The results of both the accuracy and the interpretability analyses are reported in
+Section~\ref{sec:gate_results}.
+
+\subsection{Data Preparation}
+\label{sec:input}
+
+
+\noindent Videos are converted to 96 two-dimensional body keypoints per frame
+with the RTMPose whole-body estimator~\cite{jiang2023rtmpose}, the same
+133-keypoint extraction Uni-Sign uses~\cite{li2025uni}. We keep the 96
+keypoints that carry signing information: 42 facial landmarks (eyebrows, eyes
+and mouth), 21 per hand, and 12 upper-body joints. RTMPose always lists the body, face, left-hand and right-hand points in the same order, so the body region of every keypoint is known from its index alone. Section~\ref{sec:interp} uses this to group the gate's weights by region.
+
+Each coordinate is divided by the frame width or height, so it lies in $[0,1]$ inside the frame. Hand keypoints that the estimator reports with low confidence are set to zero. A clip is therefore a tensor $[T, 96, 2]$, flattened to $[T, 192]$. Clips enter at full length, with $T$ between 1 and 683 frames, and are not resampled to a fixed length. RTMPose labels the two hands left and right. We take the right hand as the dominant hand, since most signers are right-handed~\cite{papadatou2016handedness}.
+
+
+%Moved to next section---> There is no input embedding layer. The 192 raw coordinates are used directly as the transformer's model dimension, $d_{\text{model}} = 192 = 2 \times 96$. At the point where the gate acts, every dimension therefore still names one coordinate of one keypoint. Dimension $2i$ is keypoint $i$'s horizontal position and $2i{+}1$ its vertical position. The encoder layers above mix these dimensions, as any transformer does, but the gate operates before them, so each of its weights can be read back onto the body (Section~\ref{sec:gate}). %Section~\ref{sec:gate} depends on this property.
+
+\subsection{Architecture}
+\label{sec:arch}
+
+
+\begin{figure}[!ht]
+\centering
+\resizebox{0.6\columnwidth}{!}{%
+\begin{tikzpicture}[
+  font=\sffamily\footnotesize, >={Stealth[length=4pt]}, text=figink,
+  box/.style={draw=figaxis, rounded corners=2pt, minimum width=2.9cm, minimum height=0.58cm, align=center, fill=#1},
+  op/.style={draw=figaxis, circle, inner sep=1pt, minimum size=0.42cm, fill=white},
+  col/.style={draw=#1, fill=#1!22!white, minimum width=0.28cm, minimum height=1.4cm, inner sep=0pt},
+  every path/.style={color=figinktwo}]
+  \node[col=figaqua] (cls) at (0,0) {};
+  \node[col=figblue] (f1) at (0.85,0) {}; \node[col=figblue] (f2) at (1.25,0) {};
+  \node[text=figinktwo] at (1.75,0) {$\cdots$};
+  \node[col=figblue] (f3) at (2.25,0) {}; \node[col=figblue] (f4) at (2.65,0) {};
+  \node[anchor=north, text=figaqua!80!black] at (0,-0.75) {CLS};
+  \node[anchor=north, text=figblue!80!black, align=center] at (1.85,-0.75) {$T$ frames\\96 keypoints, $d{=}192$};
+  \draw (f1.north) -- (f4.north);
+  \coordinate (mid) at (1.75,0.7);
+  \node[op] (mul) at (1.75,1.75) {$\otimes$}; \node[op] (add) at (1.75,2.7) {$\oplus$};
+  \node[box=figbox] (cat) at (1.75,3.65) {Concatenate};
+  \node[box=figbox, minimum height=0.95cm] (enc) at (1.75,4.85) {Transformer encoder\\$\times 3$};
+  \node[box=figbox] (lin) at (1.75,6.05) {Linear};
+  \node (out) at (1.75,6.8) {Class};
+  \draw[->] (mid) -- (mul) node[pos=0.3,right,text=figinktwo] {$T\times d$};
+  \draw[->] (mul) -- (add) node[pos=0.6,right,text=figinktwo] {$T\times d$};
+  \draw[->] (add) -- (cat);
+  \draw[->] (cat) -- (enc) node[midway,right,text=figinktwo] {$(T{+}1)\times d$};
+  \draw[->] (enc) -- (lin) node[midway,right,text=figinktwo] {CLS row, $1\times d$};
+  \draw[->] (lin) -- (out);
+  \draw[->] (cls.north) |- (cat.west) node[pos=0.25,left,text=figinktwo] {$1\times d$};
+  \node[box=figbluelight, draw=figblue, minimum width=2.3cm] (mlp) at (4.7,1.75) {Mean over $T$\\$\rightarrow$ MLP};
+  \draw[->] ([yshift=0.4cm]f4.east) -| (mlp.south) node[pos=0.74,right,text=figinktwo] {$T\times d$};
+  \draw[->, color=figblue] (mlp.west) -- (mul) node[midway,below,text=figblue!80!black] {gate, $1\times d$};
+  \node[box=figbox, minimum width=2.3cm] (pe) at (4.7,2.7) {Positional\\encoding};
+  \draw[->] (pe.west) -- (add);
+  % the keypoint gate: the MLP that computes it and the multiplication that applies it
+  \coordinate (gatepad) at (1.75,1.28);
+  \node[draw=figblue, dashed, line width=0.6pt, rounded corners=3pt, inner xsep=6pt, inner ysep=5pt, fit=(mlp)(mul)(gatepad)] (gatebox) {};
+  \node[text=figblue!80!black, fill=white, inner sep=1.5pt, font=\sffamily\scriptsize\bfseries, anchor=west] at ([xshift=6pt]gatebox.north west) {keypoint gate};
+\end{tikzpicture}}
+\caption{PocketSign. The keypoint gate is the part inside the dashed box (Section~\ref{sec:gate}).}
+\label{fig:architecture}
+\end{figure}
+
+\noindent Figure~\ref{fig:architecture} shows the complete model. A clip enters as its raw $[T,192]$ coordinate tensor and goes through four steps. First, the keypoint gate (Section~\ref{sec:gate}) scales each coordinate. Second, fixed sinusoidal positional encodings~\cite{vaswani2017attention} are added to every frame, so the encoder can tell frames apart by their position in the clip. Third, a classification token (CLS) is placed in front of the frame sequence, and the resulting $T{+}1$ vectors are processed by a three-layer transformer encoder. Fourth, the encoder's output vector at the CLS position is passed to a linear classifier, which predicts the sign.
+
+\subsubsection{Coordinates as the Model Dimension}
+
+\noindent There is no input embedding layer. The 192 raw coordinates are used
+directly as the transformer's model dimension,
+$d_{\text{model}} = 192 = 2 \times 96$. Dimension $2i$ is the horizontal
+position of keypoint $i$ and dimension $2i{+}1$ its vertical position, so at
+the point where the gate acts, every dimension still names one coordinate of
+one keypoint. The encoder layers above mix these dimensions, as in any
+transformer, but the gate operates before them. This is what allows each gate
+weight to be read back onto the body (Section~\ref{sec:interp}).
+
+
+\subsubsection{The Keypoint Gate}
+\label{sec:gate}
+
+\noindent Not every part of the body matters equally for every sign. Some signs are lexically one-handed and leave the other hand at rest, others depend on the face, and others are defined by the relationship between the two hands. A model that treats all 96 keypoints as equally informative for all signs has to learn this inside its attention weights, where it cannot be controlled or inspected. The keypoint gate makes this selection an explicit step of the model. For each clip, it computes one weight between 0 and 1 for each of the 192 input coordinates, and the input is multiplied by these weights before the encoder sees it. In Figure~\ref{fig:architecture}, the gate is the part inside the dashed box. It is defined as
+
+%We need to explin this equation
+\begin{equation}
+\label{eq:gate}
+\begin{split}
+\bar{\mathbf{x}} &= \frac{1}{T}\sum_{t=1}^{T}\mathbf{x}_t, \\
+\mathbf{g} &= \sigma\!\left(W_2\,\mathrm{ReLU}\!\left(W_1 \bar{\mathbf{x}}\right)\right), \\
+\mathbf{x}'_t &= \mathbf{x}_t \odot \mathbf{g},
+\end{split}
+\end{equation}
+with $W_1, W_2 \in \mathbb{R}^{192\times192}$ 
+%and biases $\mathbf{b}_1, \mathbf{b}_2  ?
+$\in \mathbb{R}^{192}$, adding 74{,}112 parameters,
+about 12\% of the model. Averaging over frames gives one vector per clip
+whatever its length $T$, and the sigmoid keeps every weight between 0 and 1. A
+weight near 1 passes its coordinate to the encoder almost unchanged, a weight
+near 0 removes it, and values in between attenuate it.
+
+The weights are computed per clip rather than learned once for the whole
+corpus, so the weighting can change from sign to sign. This is the gate's key
+design choice. We show in Section~\ref{sec:gate_results} that a single vector
+shared by all clips loses most of the accuracy gain.
+
+% Temporarily moving it to somewhere else
+% \begin{figure*}[!t]
+% \centering
+% \includegraphics[width=0.54\textwidth]{figures/gate_values.png}
+% \caption{What the gate learns to do. Left: the distribution of the gate
+% weights before training (grey) and after training (blue). Right: one sign's 96 keypoints sorted by
+% gate value and coloured by region, right hand near 1 and left hand near 0.}
+% \label{fig:gatevalues}
+% \end{figure*}
+
+
+% Figure~\ref{fig:gatevalues} compares the behaviour of the gate before and after training. Before training, the weights lie in a narrow band around 0.5, so no keypoint is preferred. After training, they move towards 0 and 1, keeping some coordinates and almost removing others. The right panel sorts one sign's 96 keypoints by gate weight and colours them by body region. The region of each keypoint is known from its position in RTMPose's whole-body output, which always lists the body, face, left-hand and right-hand points in the same order (Section~\ref{sec:input}). For this sign the right hand is at 1, the face and body are in between, and the left hand is at 0. The gate selects by body part.
+
+\subsubsection{Encoder and Classifier}
+ 
+\noindent The encoder has three layers with $d_{\text{model}} = 192$, 4
+attention heads, a feed-forward width of 64, pre-norm residual blocks and
+dropout 0.3, with no final layer normalisation. The CLS token is a learned
+vector, the same for every clip. It attends to all $T$ frames at every layer,
+and only its output vector reaches the classifier, so it acts as a learned
+summary of the whole clip. It is added after the gate and is therefore never
+gated. The alternative readout, averaging the output vectors of the $T$
+frames, is compared in Section~\ref{sec:gate_results}.
+ 
+The parameter count follows from these choices: 521{,}472 for the three
+encoder layers, 74{,}112 for the gate, 192 for the CLS token and 19{,}300 for
+the classifier. This gives \textbf{615{,}076 parameters} for a 100-sign
+vocabulary (621{,}252 for the 132 signs of PUCP-132), or 2.46\,MB in single
+precision. Removing the gate leaves a 0.54M-parameter encoder-only variant,
+which appears as a baseline in Table~\ref{tab:laptop}.
+
+
+%The CLS token is a learned vector, the same for every clip; it attends to all $T$ frames at every layer, and only its output row reaches the classifier. The alternative, averaging the $T$ output rows, is tested in Section~\ref{sec:gate_results}. CLS is added after the gate, so it is never gated.
+
+
+%The parameter budget follows directly: 521{,}472 for the encoder's three layers, 74{,}112 for the gate, 192 for CLS and 19{,}300 for the classifier, giving \textbf{615{,}076 parameters} for a 100-sign vocabulary (621{,}252 for the 132 signs of PUCP-132), 2.46\,MB in single precision. The gate is about 12\% of that, and removing it leaves the 0.54M encoder-only variant that appears as a baseline in Table~\ref{tab:laptop}.
+
+
+\subsubsection{Training}
+\label{sec:training}
+\noindent PocketSign is trained from scratch. Its training choices target corpora that are small and where some signs have far fewer clips than others. The loss is class-weighted cross-entropy: each sign's term is weighted inversely to its frequency in the training set, so signs with few clips contribute as much to the gradient as frequent ones. \pedit{Label smoothing~\cite{szegedy2016rethinking} guards} against over-confident predictions on small corpora. We optimise with AdamW~\cite{loshchilov2019decoupled} and use spatial and temporal augmentation, including region dropout, to imitate the variation in signers, cameras and signing speed that small corpora lack. Since validation sets are small,
+checkpoints are selected on an 80-epoch moving average of validation loss, a
+rule we apply to every model we train. Hyperparameters and augmentation
+details are in Appendix~\ref{sec:appendix-training}.
+
+
+%\noindent Training uses class-weighted cross-entropy with label smoothing 0.2~\cite{szegedy2016rethinking}, AdamW~\cite{loshchilov2019decoupled}, and stochastic spatial/temporal augmentation. Removing augmentation entirely costs \PAugNoneCost{} accuracy points on PUCP-132 at a 2{,}000-epoch budget, \PAugDriver. Removing region dropout costs 1.17 points in the same ablation. Full hyperparameters and the augmentation details are in Appendix~\ref{sec:appendix-training}.
+
+%New section about interpretability, the gate weights usefulness paragraph was moved here. SEcond paragraph is like a preface to the pragraph on results where we talk aobut the downstreeam task reauls
+\subsection{Interpretability Analysis}
+\label{sec:interp}
+
+\noindent The gate's weights are used by the model, not merely observed: a
+coordinate whose weight is near zero is unavailable to every layer above. This
+separates the gate from attention maps read off after training, for which it
+is unclear whether the network relied on what the map shows. Because each
+weight belongs to a named keypoint, and each keypoint's body region is known
+from its index (Section~\ref{sec:input}), averaging the weights over a sign's
+clips gives a profile of the body regions the model keeps and removes for that
+sign. 
+
+To check whether these profiles follow linguistic structure, we compare them
+with an independent annotation through a downstream task: classifying signs
+by hand dominance, that is, whether they are lexically one- or two-handed. The
+score for each sign is taken directly from the gate's weights on the
+non-dominant hand, so the gate is never trained on the annotation, and the
+agreement is measured with the AUC.
+
+%\FloatBarrier
+\section{\uppercase{Experimental Setup}}
+\label{sec:setup}
+
+
+\begin{table}[!ht]
+\centering
+\caption{Corpora used in this work. LSA64 and PUCP-132 cover the two low-resource sign languages this paper targets.}
+\label{tab:datasets}
+\small
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{@{}lrrrrl@{}}
+\toprule
+\textbf{Corpus} & \textbf{Train} & \textbf{Val} & \textbf{Test} & \textbf{Signs} & \textbf{Language} \\
+\midrule
+WLASL100        &  1442 &   338 &   258 &  100 & ASL \\
+
+MSASL100        &  3774 &  1190 &   757 &  100 & ASL \\
+
+ASL-Citizen100  &  1707 &   393 &  1444 &  100 & ASL \\
+
+\midrule
+LSA64           &  2560 &   320 &   320 &   64 & Argentinian \\
+PUCP-132        &  4048 &   939 &   940 &  132 & Peruvian \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+
+\noindent We evaluate on five corpora spanning three sign languages (Table~\ref{tab:datasets} gives their splits): (i) Peruvian, (ii) Argentinian and (iii) American Sign Language. We use the official splits where they exist.
+
+\noindent \textbf{(i) Peruvian Sign Language.} PUCP-132 has 5{,}927 isolated-sign clips of 132 glosses. It joins a studio recording of 100 signs, each performed once by each of 50 signers (four of its 5{,}000 clips are missing), with 931 clips of 38 glosses cut from annotated videos of the PUCP-305 corpus~\cite{pucp305} and of the Aprendo en Casa interpretation corpus~\cite{bejarano2022perusil}; the six glosses the two share form one class each. The studio clips are split by signer, 34 signers for training, 8 for validation and 8 for test, and the PUCP-305 and Aprendo en Casa clips by a stratified 70/15/15 split; the latter is signer-dependent, since their few signers appear in every partition. The studio recording is new. All of its signers gave informed consent and it will be released on acceptance, together with the code, the weights and the ONNX export.
+
+\noindent \textbf{(ii) Argentinian Sign Language.} LSA64~\cite{ronchetti2023lsa64} has 3{,}200 clips of 64 signs, each performed five times by each of ten signers wearing coloured gloves. We define a signer-independent split, signers 1 to 8 for training, 9 for validation and 10 for test, so that no signer appears in more than one partition.
+
+\noindent \textbf{(iii) American Sign Language.} WLASL100, MSASL100 and ASL-Citizen100 come from WLASL~\cite{li2020word}, MSASL~\cite{vaezijoze2019ms-asl} and ASL-Citizen~\cite{desai2023asl}.
+
+
+
+
+Training was run on server GPUs. The deployment claims in
+Section~\ref{sec:latency} concern inference only, where the lack of a GPU
+actually matters. Table~\ref{tab:benchmarks} holds two kinds of baseline. Rows
+marked $^{*}$ were \pedit{reproduced} by us in one harness, with the same
+preprocessing, the same 96-keypoint front end and the same augmentation, so a
+gap between those rows and ours comes from the model itself, not from
+pipeline differences. Every other row is quoted from its own
+publication and uses that paper's own pose extractor and keypoint set. The comparisons \pedit{with models trained from scratch} are controlled on all five corpora; on MSASL100 published rows are added for reference. 
+
+
+
+
+%\FloatBarrier
+\section{\uppercase{Results}}
+\label{sec:results}
+
+\subsection{Does Pretraining Settle the Question?}
+\label{sec:pretrain}
+
+\noindent Before training a model from scratch, we test the simpler option of
+fine-tuning the best available pretrained model on these languages. We use Uni-Sign~\cite{li2025uni} because, of the pretrained systems in Table~\ref{tab:pretrained}, it is the only one whose code and weights are openly available, so it can be fine-tuned on a new corpus. It is also the strongest and largest published so far. Uni-Sign was pretrained separately for two languages: on 1{,}985 hours of Chinese Sign Language, which we write \UniCSL{}, and on American Sign Language, which we write \UniASL{}. Only the Chinese-pretrained weights are released, so \UniCSL{} is the model we fine-tune on each target here, while \UniASL{} appears only through its published American Sign Language results (Table~\ref{tab:benchmarks}). Table~\ref{tab:transfer} compares this much larger model with our
+lightweight PocketSign, a 0.61M model trained from scratch, on the two
+low-resource languages this paper is about, Argentinian and Peruvian. \UniCSL{} was pretrained on keypoints from its own pipeline, the RTMPose whole-body estimator with 133 keypoints per frame, so its input has to come from the same pipeline.
+
+\begin{table}[!ht]
+\centering
+\caption{Cross-lingual transfer into the two target languages, top-1 (Section~\ref{sec:pretrain}). PocketSign: \pedit{best seed (LSA64 seed 382, PUCP-132 seed 381)}. $\Delta$: PocketSign minus \UniCSL{} (for parameters, their ratio); $^{\dagger}$significant in a paired test.}
+\label{tab:transfer}
+\small
+\setlength{\tabcolsep}{2pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+ & & \textbf{LSA64} & \textbf{PUCP-132} \\
+\textbf{Method} & \textbf{Params} & 64 signs, 320 clips & 132 signs, 940 clips \\
+\midrule
+\textbf{PocketSign (ours)} & \textbf{0.61M} & \pedit{\textbf{99.69}} & \pedit{81.28} \\  % best seeds: LSA64 s382, PUCP-132 s381 (2026-10-19)
+\UniCSL{} & 587M & 96.25 & \textbf{\UniThirty} \\
+$\Delta$ & $1/956$ & \pedit{\textcolor{deltapos}{$\mathbf{+3.44}$}} & \pedit{\textcolor{deltaneg}{$\DeltaThirty$}} \\
+\midrule
+Per-class, Pocket / Uni & & \pedit{99.69} / 96.25 & \pedit{81.66} / \UniThirtyPC{} \\
+\midrule
+Own recipe & 587M & 96.25 & 81.49 \\  % 20-epoch cosine, best val acc (Results/unisign_eval_20ep_*)
+$\Delta$ & & \pedit{\textcolor{deltapos}{$\mathbf{+3.44}^{\dagger}$}} & \pedit{\textcolor{deltaneg}{$-0.21$}} \\  % best seeds (2026-10-19): 99.69-96.25, 81.28-81.49; paired (scripts/paired_unisign_bestseed.py): LSA64 11/0 p=0.00098; PUCP 44/46 p=0.92; same rule PUCP 35/50 p=0.13
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{table*}[!t]
+\centering
+\caption{Per-instance accuracy across five corpora. Pretrained marks
+whether a model uses data from outside the target corpus (\xmark\ = free,
+\cmark\ = pretrained); rows are shaded {\setlength{\fboxsep}{1pt}\colorbox{freerow}{blue}} for models that use no external data and {\setlength{\fboxsep}{1pt}\colorbox{pretrow}{orange}} for pretrained models. Kpts: keypoints per frame given to the model (RGB: hand video crops).
+$^{*}$reproduced by us under the settings of Section~\ref{sec:setup}. \pedit{Models trained with several seeds (WLASL100 and PUCP-132: three; PocketSign on LSA64: four) are reported at their best seed by top-1; means and standard deviations over seeds are in Appendix~\ref{sec:appendix-retrained}. All other rows are single runs (seed 379).} Glove features: published, from coloured-glove tracking, trained on the other nine signers and tested on signer 10, our test signer. \UniASL{}: published \pedit{pose-based} results, pretrained on ASL; Table~\ref{tab:transfer} uses \UniCSL{} (Chinese pretraining, pose only).}
+\label{tab:benchmarks}
+\small\setlength{\tabcolsep}{5pt}
+\renewcommand{\arraystretch}{0.85}
+\begin{tabular}{lcrrr}
+\toprule
+\textbf{Model} & \textbf{Pretr.} & \textbf{Kpts} & \textbf{Top-1} & \textbf{Top-5} \\
+\midrule
+\multicolumn{5}{c}{\textit{WLASL100 (ASL, 100 signs)}} \\
+\midrule
+% WLASL100 reproduced rows and PocketSign: best seed by top-1 of 379-381 (2026-10-19); SPOTER s379, SiLT s379, GCN-BERT s381, Pose-TGCN s380, PocketSign s380 (tie with s381, higher top-5)
+\rowcolor{freerow}SPOTER$^{*}$~\cite{bohavcek2022sign} & \xmark & 96 & \pedit{70.54} & \pedit{89.92} \\
+\rowcolor{freerow}SiLT$^{*}$~\cite{luna2023interpreting} & \xmark & 96 & \pedit{72.09} & \pedit{91.09} \\
+\rowcolor{freerow}GCN-BERT$^{*}$~\cite{tunga2021pose} & \xmark & 96 & \pedit{74.42} & \pedit{91.47} \\
+\rowcolor{freerow}Pose-TGCN$^{*}$~\cite{li2020word} & \xmark & 96 & \pedit{78.29} & \pedit{90.70} \\
+\rowcolor{freerow}\textbf{PocketSign (ours)} & \xmark & 96 & \pedit{\textbf{79.46}} & \pedit{\textbf{94.96}} \\
+\cmidrule(lr){1-5}
+\rowcolor{pretrow}BEST~\cite{zhao2023best} & \cmark & 49 & 77.91 & 91.47 \\
+\rowcolor{pretrow}SignBERT+~\cite{hu2023signbert+} & \cmark & 49 & 79.84 & 92.64 \\
+\rowcolor{pretrow}MSLU~\cite{zhou2024scaling} & \cmark & 79 & 88.76 & 96.52 \\
+\rowcolor{pretrow}\UniASL{}~\cite{li2025uni} & \cmark & 69 & 92.24 & n/a \\
+\midrule
+\multicolumn{5}{c}{\textit{MSASL100 (ASL, 100 signs)}} \\
+\midrule
+% retrained rows (2026-10-12, seed 379) sorted by top-1, published HMA and PocketSign last
+\rowcolor{freerow}ST-GCN~\cite{yan2018spatial} & \xmark & 137 & 59.84 & 82.03 \\
+\rowcolor{freerow}GCN-BERT$^{*}$~\cite{tunga2021pose} & \xmark & 96 & 66.45 & 83.88 \\  % b_msasl100_gcn_bert
+\rowcolor{freerow}SPOTER$^{*}$~\cite{bohavcek2022sign} & \xmark & 96 & 68.56 & 86.00 \\  % b_msasl100_spoter
+\rowcolor{freerow}SiLT$^{*}$~\cite{luna2023interpreting} & \xmark & 96 & 68.96 & 84.41 \\  % b_msasl100_silt
+\rowcolor{freerow}Pose-TGCN$^{*}$~\cite{li2020word} & \xmark & 96 & 68.96 & 86.00 \\  % b_msasl100_pose_tgcn
+\rowcolor{freerow}\textbf{HMA}~\cite{hu2021hand} & \xmark & RGB & \textbf{78.57} & \textbf{91.41} \\
+\rowcolor{freerow}PocketSign (ours) & \xmark & 96 & 77.94 & 91.02 \\
+\cmidrule(lr){1-5}
+\rowcolor{pretrow}BEST~\cite{zhao2023best} & \cmark & 49 & 80.98 & 95.11 \\
+\rowcolor{pretrow}SignBERT+~\cite{hu2023signbert+} & \cmark & 49 & 84.94 & 95.77 \\
+\rowcolor{pretrow}\UniASL{}~\cite{li2025uni} & \cmark & 69 & 93.26 & n/a \\
+\midrule
+\multicolumn{5}{c}{\textit{ASL-Citizen100 (ASL, 100 signs)}} \\
+\midrule
+% ASL-Citizen100 GCN-BERT*/SPOTER*/SiLT*: seed 379, our pipeline (2026-10-14/15), runs b_aslcit100_{gcn_bert,spoter,silt}_s379; replace Cristian's 2025 W&B runs (flip on, larger models)
+\rowcolor{freerow}GCN-BERT$^{*}$~\cite{tunga2021pose} & \xmark & 96 & \bedit{67.31} & \bedit{79.57} \\
+\rowcolor{freerow}SPOTER$^{*}$~\cite{bohavcek2022sign} & \xmark & 96 & \bedit{67.94} & \bedit{81.93} \\
+\rowcolor{freerow}SiLT$^{*}$~\cite{luna2023interpreting} & \xmark & 96 & \bedit{69.11} & \bedit{81.93} \\
+% Pose-TGCN* ASL-Citizen100: seed 379, run b_aslcit100_pose_tgcn_s379 (2026-10-13), same recipe as the other Pose-TGCN* rows
+\rowcolor{freerow}Pose-TGCN$^{*}$~\cite{li2020word} & \xmark & 96 & 72.02 & 84.90 \\
+\rowcolor{freerow}\bedit{\textbf{PocketSign (ours)}} & \xmark & 96 & \bedit{\textbf{75.35}} & \bedit{\textbf{86.29}} \\
+\midrule
+\multicolumn{5}{c}{\textit{PUCP-132 (Peruvian, 132 signs)}} \\
+\midrule
+\rowcolor{freerow}GCN-BERT$^{*}$~\cite{tunga2021pose} & \xmark & 96 & \PGcnT & \PGcnF \\
+\rowcolor{freerow}SiLT$^{*}$~\cite{luna2023interpreting} & \xmark & 96 & \PSiltT & \PSiltF \\
+\rowcolor{freerow}SPOTER$^{*}$~\cite{bohavcek2022sign} & \xmark & 96 & \PSpoterT & \PSpoterF \\
+% Pose-TGCN* PUCP-132: seeds 379-381 = 78.83/77.13/80.32 (top-5 85.11/83.94/85.64), final-code fo_p132_base_pose_tgcn_s37*/s38*; best seed s381
+\rowcolor{freerow}Pose-TGCN$^{*}$~\cite{li2020word} & \xmark & 96 & \pedit{80.32} & \pedit{85.64} \\
+\rowcolor{freerow}\textbf{PocketSign (ours)} & \xmark & 96 & \PPocketT & \PPocketF \\
+\midrule
+\multicolumn{5}{c}{\textit{LSA64 (Argentinian, 64 signs)}} \\
+\midrule
+
+\rowcolor{freerow}Glove features~\cite{ronchetti2016sign} & \xmark & Glove & 94.60 & n/a \\
+\rowcolor{freerow}SPOTER$^{*}$~\cite{bohavcek2022sign} & \xmark & 96 & 96.88 & 99.38 \\
+\rowcolor{freerow}GCN-BERT$^{*}$~\cite{tunga2021pose} & \xmark & 96 & 97.50 & \textbf{100.00} \\
+\rowcolor{freerow}SiLT$^{*}$~\cite{luna2023interpreting} & \xmark & 96 & \pedit{99.38} & \textbf{100.00} \\
+% Pose-TGCN* LSA64: seed 379 (final-code fo_lsa64_base_pose_tgcn_s379: 99.38/100.00)
+\rowcolor{freerow}Pose-TGCN$^{*}$~\cite{li2020word} & \xmark & 96 & \pedit{99.38} & \textbf{100.00} \\
+\rowcolor{freerow}\textbf{PocketSign (ours)} & \xmark & 96 & \pedit{\textbf{99.69}} & \textbf{100.00} \\  % best seed s382 (2026-10-19); seeds 379-382: 98.75, 97.81, 98.75, 99.69 (Pocket-sign/Results/checkpoints/fo_lsa64_pocket_s37*/s38*/final_metrics.json)
+\bottomrule
+\end{tabular}
+\end{table*}
+
+
+
+
+Both systems in Table~\ref{tab:transfer} are scored at the same checkpoint,
+the one with the minimum 80-epoch moving average of validation loss, read for
+\UniCSL{} from its per-epoch log over the first 200 epochs of a longer schedule (Appendix~\ref{sec:appendix-training}), where checkpoint selection uses validation loss only. We fixed that rule before running any comparison and use it for every model we trained ourselves. The own-recipe rows instead train and select \UniCSL{} as its authors do: 20 epochs, cosine schedule, best-validation-accuracy checkpoint. We also score \UniCSL{} under three other rules (single-epoch minimum validation loss, best validation accuracy, last epoch).
+
+\noindent \textbf{(i) Argentinian Sign Language.}  Across seeds and rules, PocketSign's lowest LSA64 seed (97.81) is above \UniCSL's highest score under the other rules (94.06 to 97.50). Against its own recipe, paired on the same 320 clips, PocketSign\pedit{'s best seed is 3.44 points ahead: it wins 11 clips and loses none (McNemar $p = 0.001$)}.
+%Harvy: I commented this, it was confusing when reading. It mentions 96.56 but i dont see it on the table? In any case, the previous sentnces does the job already I believe. Paired on the same 320 clips against \UniCSL's best-validation checkpoint (96.56\%), the seed-379 run of Table~\ref{tab:transfer} is 2.19 points ahead (7 clips, McNemar $p = 0.016$).
+
+\noindent \textbf{(ii) Peruvian Sign Language.} On the 940 test clips of PUCP-132, the same split as Table~\ref{tab:benchmarks}, the pretrained model is ahead: across seeds and rules PocketSign's highest seed (81.28) is below \UniCSL's lowest score under the other rules (\UniThirtyLoT{} to \UniThirtyHiT). Paired on the same clips, \pedit{the best seed's 1.59-point gap is not significant (PocketSign wins 35 clips and loses 50, $p = 0.13$). Under its own recipe the gap is 0.21 points (44 clips won, 46 lost, $p = 0.92$).} The per-class row of Table~\ref{tab:transfer} counts every sign the same instead of every clip, and there \pedit{PocketSign is ahead, 81.66} against \UniThirtyPC\%.
+
+\UniCSL{} was fine-tuned with its published optimiser settings and no hyperparameter search on our side (Appendix~\ref{sec:appendix-training}). Fine-tuning it also costs more than training PocketSign from scratch: on one A100 an epoch on PUCP-132 takes 5.6\,min against 2.3\,s, so the 200 epochs scored take about 19\,h against 3.8\,h for PocketSign's full budget (1.9\,h for Uni-Sign's own 20-epoch recipe). Taken together, a model 956 times smaller, trained on the target language alone, does better on Argentinian and is \pedit{1.59} points behind on Peruvian under our rule and \pedit{0.21} points behind under Uni-Sign's own recipe.
+
+The other pretrained models can only be compared where their authors
+tested them, on American Sign Language, and there each of them is ahead of PocketSign on at least one of the two corpora, the largest by the widest margin (Table~\ref{tab:benchmarks}). The difference
+is that they were pretrained on the same language they are tested on.
+Argentinian and Peruvian have no such corpus, and Table~\ref{tab:transfer}
+shows that when the pretraining comes from another language, this advantage
+shrinks to \pedit{1.59} points on Peruvian and reverses on Argentinian. For the two languages we
+target, cross-lingual pretraining therefore buys \pedit{less than two points} of accuracy,
+at 956 times the parameters of PocketSign. Section~\ref{sec:benchmarks} compares PocketSign with models that, like it, use no external data.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/accuracy_vs_size_two.png}
+\caption{Top-1 against parameter count (log scale) on WLASL100 (left) and PUCP-132 (right). Circles: no external data; triangles: pretrained; $^{*}$: our reimplementations. Our \pedit{reproduced models and PocketSign are their best seed} and \UniCSL{} is the result of Table~\ref{tab:transfer} under our checkpoint rule (82.87). Parameters are measured for our models, taken from the released checkpoint for Uni-Sign and estimated from published configurations for SignBERT+, BEST and MSLU.}
+\label{fig:acc_size}
+\end{figure*}
+
+\subsection{Recognition Accuracy}
+\label{sec:benchmarks}
+
+\noindent Table~\ref{tab:benchmarks} reports top-1 and top-5 accuracy on all five corpora and separates two comparisons: (i) models trained without external data and (ii) models pretrained on data outside the corpus.
+
+\noindent \textbf{(i) Models trained without external data.} Against these models, \pedit{reproduced} in our pipeline on all five corpora, \pedit{comparing best seeds, PocketSign leads on all five corpora:} on Peruvian Sign Language by \PLead{} points\pedit{, on WLASL100 by 1.17}, on MSASL100 by 8.98\bedit{, on ASL-Citizen100 by 3.33}\pedit{ and on LSA64 by 0.31. On PUCP-132 and WLASL100, where every model has three seeds, it is ahead of the strongest baseline on every seed and is also the most stable on Peruvian (Appendix~\ref{sec:appendix-retrained}). The LSA64 baselines are single runs, and PocketSign's seed-379 run is 0.63 points below them.} On MSASL100 it leads every \pedit{reproduced} model, but the published RGB model HMA is 0.63 points ahead. \pedit{On all three American corpora, PocketSign is therefore ahead of every model trained without external data that we reproduced, all of which are 1.7 to 5.9 times larger.} Only the \pedit{reproduced} rows are a controlled comparison. On WLASL100 the same baselines score 6 to 22 points above their published numbers
+once they share our front end and recipe (Appendix~\ref{sec:appendix-retrained}), so the published rows are for reference only.
+
+\noindent \bedit{ASL-Citizen100 gives PocketSign its lowest top-1 of the five corpora.} Its test set is the largest and most signer-diverse of the five (1{,}444 community-recorded clips), and the errors concentrate on the shortest clips. PocketSign recognises 56.8\% of the shortest quarter against 85.0\% of the second longest (Appendix~\ref{sec:appendix-retrained}).
+
+\noindent \textbf{(ii) Pretrained models.} Where a corpus in the same language exists, pretraining does help. On WLASL100 no model \pedit{trained from scratch that we reproduced} beats ours, but three of the four pretrained ones do, \UniASL{} by \pedit{12.78} points at 956 times our size. On MSASL100 it is 15.32 ahead. BEST, with 77 times our parameters, is \pedit{1.55} points below ours on WLASL100.
+
+Figure~\ref{fig:acc_size} places the WLASL100 and PUCP-132 results against parameter count. The models ahead of PocketSign are between 4 and 956 times larger, while every model \pedit{trained from scratch} on WLASL100 is larger than ours and between \pedit{1.17 and 8.92} points behind. On PUCP-132 only \UniCSL{} is ahead. Section~\ref{sec:latency} turns to what that difference
+in size costs at inference.
+
+
+\subsection{Latency and Deployment}
+\label{sec:latency}
+\noindent Accuracy determines whether a recogniser is useful, but latency and memory determine whether it can run at all (Section~\ref{sec:intro}). The settings we target usually have a laptop and a browser rather than a GPU server. Sending video to a server is not always possible, because bandwidth may be unreliable and the video identifies the signer. A recogniser that uses keypoints and runs in the browser avoids both problems. This section measures the inference cost of each model on hardware these settings are likely to have.
+
+\begin{table}[!t]
+\centering
+\caption{Per-sign inference time in ms after model loading, ordered by parameter count (Section~\ref{sec:latency}); --: not run.}
+\label{tab:laptop}
+\small
+\setlength{\tabcolsep}{0.9pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule
+ & & & \multicolumn{2}{c}{\textbf{Server}} & \textbf{Browser} & \multicolumn{2}{c}{\textbf{Laptop}} \\
+\cmidrule(lr){4-5}\cmidrule(lr){6-6}\cmidrule(lr){7-8}
+\textbf{Model} & \textbf{Params} & \textbf{MMACs} & GPU & CPU & WASM & GPU & CPU \\
+\midrule
+Encoder only               & 0.54M & 29.2  & 0.88  & 3.52   & 3.30  & 0.98 & 1.18 \\
+\textbf{PocketSign} & \textbf{0.61M} & 29.3 & \textbf{1.04} & \textbf{3.62}& \textbf{3.40} & \textbf{1.12} & \textbf{1.25} \\
+SiLT$^{*}$                 & 1.07M & 41.3  & 2.23  & 5.41   & 4.30  & 2.75 & 1.89 \\
+SPOTER$^{*}$               & 1.07M & 41.3  & 2.23  & 5.39   & 4.30  & 2.72 & 1.87 \\
+GCN-BERT$^{*}$             & 1.88M & 91.0  & 2.26  & 11.89  & 14.70 & 2.95 & 4.43 \\
+Pose-TGCN$^{*}$            & 3.60M & 232.7 & 7.10  & 27.95  & 26.90 & 9.25 & 11.57 \\
+\UniCSL{}                  & 587M  & --    & 115.45 & 2{,}735 & 3{,}180 & 272 & 1{,}210 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\noindent All times below are for the recogniser alone, given the keypoints.
+A deployed system also runs a pose estimator. In the dictionaries cited in
+Section~\ref{sec:related} that estimator already runs in the user's browser,
+and only the keypoints are sent to a server, so the recogniser is the one
+component that still needs one. Its cost is the same for every model here, so
+it does not change their ranking. Each time is one sign prediction on one clip
+of 55 frames, with the trained models of Table~\ref{tab:benchmarks};
+Appendix~\ref{sec:appendix-latency} gives the full protocol.
+Table~\ref{tab:laptop} reports three settings.
+
+\noindent \textbf{(i) Server.} On an NVIDIA A100 GPU and an AMD EPYC 7662 CPU,
+PocketSign predicts a sign in 1.04\,ms and 3.62\,ms. \UniCSL{} takes 115.45\,ms
+and 2{,}735\,ms, 756 times longer on the CPU.
+
+\noindent \textbf{(ii) Browser.} Exported to ONNX and run through
+WebAssembly~\cite{webassembly}, PocketSign predicts a sign in 3.40\,ms, with
+2.46\,MB of weights. \UniCSL{}'s weights take 2.3\,GB, which the page must
+download and load first; it then takes \UniWasmMs\,ms per sign,
+\UniWasmRatio{} times longer than PocketSign, and only loads at all with
+ONNX Runtime Web's weight pre-packing disabled.
+
+\noindent \textbf{(iii) Consumer hardware.} On a laptop with an NVIDIA GeForce GTX 1650 Ti GPU and an Intel Core i7-10750H CPU, PocketSign predicts a sign in 1.12\,ms on the GPU and 1.25\,ms on the CPU, and \UniCSL{} in 272\,ms and 1{,}210\,ms. Both are faster than on the server CPU, which has a lower clock and an older PyTorch. On every setting latency follows parameter count, and a desktop (Appendix~\ref{sec:appendix-latency}) gives the same ordering, with PocketSign at 0.54 and 0.80\,ms.
+
+
+
+\begin{table*}[!t]
+\centering
+\caption{Effect of adding the keypoint gate, per-instance top-1. Only the gate and the readout change within a row; the sweeps were run separately from
+the Table~\ref{tab:benchmarks} models (seed 379, batches not grouped by length; 2{,}000-epoch budget for PUCP-132 and LSA64), so absolute values differ from that table.
+$^{\ddagger}$The MSASL100 sweep used a 3.35M configuration of the same
+architecture (6 layers, feed-forward width 1{,}024).}
+\label{tab:ablation}
+\begin{tabular}{lrrrrrr}
+\toprule
+ & \multicolumn{3}{c}{\textbf{Mean-pooling readout}} & \multicolumn{3}{c}{\textbf{CLS-token readout}} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+\textbf{Corpus} & no gate & gate & $\Delta$ & no gate & gate & $\Delta$ \\
+\midrule
+WLASL100     & 73.26 & 80.23 & $+6.97$ & 74.42 & \textbf{83.72} & $\mathbf{+9.30}$ \\
+MSASL100$^{\ddagger}$ & 78.47 & 82.56 & $+4.09$ & 81.77 & \textbf{84.94} & $\mathbf{+3.17}$ \\
+PUCP-132 & \PTmp & \PTmpg & \PTmpD & \PTcls & \PTclsg & \PTclsD \\
+LSA64        & 98.75 & 99.38 & $+0.63$ & \textbf{100.00} & \textbf{100.00} & $\pm0.00$ \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\subsection{What the Keypoint Gate Contributes}
+\label{sec:gate_results}
+
+\noindent The gate, defined in Section~\ref{sec:gate}, is the one part of PocketSign that is not standard practice: a learned mask, computed per clip, scaling each of the 192 input coordinates before the encoder reads them. The closest prior use of the same idea is SiLT~\cite{luna2023interpreting} (Section~\ref{sec:related}), which scales input coordinates with one vector shared across the corpus; our gate is recomputed for each clip, so its weighting changes from sign to sign and can be checked against how individual signs are made. This section checks whether the gate helps accuracy, and whether its weights match known properties of the signs.
+
+\subsubsection{It Carries Accuracy}
+\label{sec:gate_acc}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.45\textwidth]{figures/skeleton.png}
+\caption{The same trained model on two signs, keypoints coloured and sized by
+gate weight. CANDY is produced with one hand and the model switches the other
+off; PAINT uses both hands and both are active. The model was never told which
+signs are one- or two-handed.}
+\label{fig:skeleton}
+\end{figure*}
+
+Table~\ref{tab:ablation} adds the gate to an otherwise identical model on four corpora under both readout schemes we tried, mean pooling over the sequence and a classification token. The gain is largest on WLASL100, the corpus with the fewest clips per sign (about 14), at $+9.30$ points with the CLS token, and is 3 to 4 points on MSASL100. On PUCP-132 the mean-pooling readout gains 3.94
+points, which the CLS token largely absorbs, and on LSA64 both configurations are at or near 100\%. Those last three differences are within seed variance, so we claim a clear gain only on the two American corpora. In the configuration of Table~\ref{tab:benchmarks} itself (seed 379), removing the gate costs 3.49 points on WLASL100 (74.42 against 77.91\%) and 1.38 on PUCP-132 (79.36 against 80.74\%). Appendix~\ref{sec:appendix-gate} explains why these absolute values differ
+from Table~\ref{tab:benchmarks}.
+
+Two controls test whether the gain comes from the per-clip weighting or from the extra parameters. Replacing the per-clip gate by a single learned vector shared by every clip, as in SiLT~\cite{luna2023interpreting}, keeps only 3.49 of the gate's 9.30 points on WLASL100. Giving the gate's 74{,}112 parameters to the feed-forward layers instead leaves it 8.5 points behind. The gain comes from computing the weighting per clip, not from the parameters it costs.
+
+
+
+\subsubsection{The Gate's Selections Are Interpretable}
+
+\noindent Because each gate value belongs to a named keypoint, we can read which parts of the body the model used for each sign, not only on average. On average, the gate gives most weight to the dominant hand, some to the body and little to the face. The non-dominant hand has a low average weight, but it varies more across signs than any other region. The model mostly ignores this hand and uses it only for some signs. (A low weight does not mean the input is useless: trained without the 42 face keypoints, the model loses 1.81 points on PUCP-132, 78.79 $\pm$ 0.25\% against 80.60 $\pm$ 0.22\% over three seeds.)
+
+Sign language phonology predicts which signs these should be. Every sign is lexically one-handed or two-handed: the dominant hand carries the sign, and the non-dominant hand joins only in the second kind~\cite{battison1978lexical}. CANDY is one-handed, made at the cheek; PAINT is two-handed, one hand brushing across the other. Figure~\ref{fig:skeleton} shows the trained model on both. For CANDY the second hand is switched off almost entirely; for PAINT both hands are active.
+
+%Reprhrased this paragraph To go beyond two examples, we tested every sign. ASL-LEX 2.0~\cite{sehyr2021asllex} is a database in which linguists label each American Sign Language sign as one- or two-handed. For the 84 WLASL100 signs with an unambiguous label, we asked whether the gate gives the two-handed signs more weight on the non-dominant hand. It does, with an AUC of 0.89: pick a one-handed and a two-handed sign at random, and the two-handed one gets the higher weight 89 times out of 100. The model was never given this label. Of four raw statistics of the non-dominant hand we tried, the best, how often that hand is detected at all, reaches an AUC of 0.76 on the same signs, and a linear probe trained on the mean pose itself reaches 0.84: the information is largely in the input, and the gate, never trained on the label, separates it slightly better (0.89). The same test on a second corpus, ASL-Citizen at 100 signs, gives an AUC of 0.91; there the detection statistic alone already reaches 0.99, so the second corpus confirms the correspondence without adding evidence beyond the input.
+To go beyond two examples, we tested every sign. ASL-LEX 2.0~\cite{sehyr2021asllex} is a database in which linguists label each American Sign Language sign as one- or two-handed. For the 84 WLASL100 signs with an unambiguous label, we asked whether the gate gives the two-handed signs more weight on the non-dominant hand. It does, with an AUC of 0.89: pick a one-handed and a two-handed sign at random, and the two-handed one gets the higher weight 89 times out of 100.
+
+Some of this distinction is already visible in the input. Of four raw statistics of the non-dominant hand we tried, the best is how often that hand is detected at all, which reaches 0.76 on the same signs, and a linear classifier fitted to the clip's mean pose, with the same one- or two-handed
+labels, reaches 0.84. The gate, never trained on the label, separates it slightly better. The same test on a second corpus, ASL-Citizen at 100 signs, gives an AUC of 0.91, but there the detection statistic alone already reaches 0.99, so that corpus confirms the correspondence without adding evidence beyond the input.
+
+In a deployed system, each prediction comes with the body parts it relied on. A prediction that does not match the sign, such as a two-handed sign predicted with the second hand switched off, may indicate an error.
+
+
+% keep the gate section's table and figure inside the gate section
+%\FloatBarrier  % removed: it left page 10's left column empty
+\section{\uppercase{Limitations}}
+\label{sec:limits}
+
+\begin{enumerate}
+%This is a new one
+\item \textbf{Comparison with published results.} The rows of Table~\ref{tab:benchmarks} that we did not train are quoted from their papers, and were obtained with each work's own pose estimator, keypoint set, preprocessing and training protocol rather than our pipeline. Only Uni-Sign could be \pedit{reproduced}, since it is the only pretrained system with released weights, and \UniCSL{} was fine-tuned with its published settings, without a hyperparameter search of our own.
+
+%Superseded by the bottom line  \item \textbf{\bedit{Scope.}} \bedit{On American Sign Language, where large same-language corpora exist, pretrained systems remain ahead (all but BEST on WLASL100). PocketSign targets accuracy at a given deployment cost, not peak accuracy.}
+\item \textbf{When pretraining pays off.} Where a large corpus in the same language exists, as for American Sign Language, pretrained systems remain ahead of PocketSign. As corpora for low-resource languages grow, there may be a point beyond which pretraining, even on another sign language, outweighs its cost.
+
+%\item \textbf{Latency measurements.} The reported times cover the recogniser alone, for one clip length and batch size, and exclude the pose estimator that a deployed system also runs. The ranking between models is consistent across all settings, but absolute times on other hardware will differ.
+
+\item \textbf{Evaluation data.} The test sets of PUCP-132 and LSA64 are small, so we report several seeds. Part of the PUCP-132 test set, the clips cut from continuous corpora, shares signers with training, so only the studio clips are signer-independent. On ASL-Citizen100 PocketSign's errors concentrate on the shortest clips\pedit{, although it leads every retrained model there}.
+
+%Superseded by the one above \item \textbf{\bedit{Small test sets.}} \bedit{PUCP-132 (940 clips) and LSA64 (320) are small, so we report several seeds; the Peruvian and WLASL100 leads hold on every seed.}
+%\item \textbf{\bedit{Short clips.}} \bedit{On ASL-Citizen100, GCN-BERT$^{*}$ is 8.38 points ahead, and PocketSign's errors concentrate on clips of at most 55 frames (Section~\ref{sec:benchmarks}).}
+
+\item \textbf{Scope of the interpretability analysis.} The comparison with linguistic annotations covers one phonological property, hand dominance, and only American Sign Language, the one language with a lexical database of this kind available to us. The right hand is taken as dominant for every signer, so signers who sign with their left hand are not handled explicitly.% The gate ablations were run with a separate training configuration, and on MSASL100 with a larger model, so only differences within each ablation are interpreted.
+\end{enumerate}
+
+%Hidden for the moment \item \textbf{\bedit{PUCP-132 split.}} \bedit{The 800 studio test clips are signer-independent; the 140 clips cut from continuous corpora share signers with training and score lower, as they come from running signing (57.14\% against 84.88\% for seed 379).}
+%\end{enumerate}  % 2026-10-19: duplicate of the one above (LaTeX error), commented out
+%\FloatBarrier
+\section{\uppercase{Conclusions}}
+\label{sec:conclusion}
+
+\noindent A \pedit{pose-based} transformer with 0.61M parameters, trained from scratch on the target language, is enough for credible isolated sign language recognition. \pedit{Against every pose model trained from scratch that we reproduced in the same pipeline, its best seed leads on all five corpora, by \PLead{} points on Peruvian Sign Language, 1.17 on WLASL100 and 3.33 on ASL-Citizen100,} and is the fastest on every device we timed. Against a system pretrained on 1{,}985 hours of another sign language, scored under the same checkpoint rule, it is \pedit{3.44} points ahead on Argentinian and \pedit{1.59} points behind on Peruvian.
+
+Pretraining does help where a same-language corpus exists, as on American Sign Language, but for all but a handful of the world's more than 300 sign languages none does, and a model pretrained on another language ends up behind ours on Argentinian and only \pedit{1.59} points ahead on Peruvian at 956 times the size. At 2.46\,MB, PocketSign runs in a web browser in milliseconds, where a larger, pretrained model is impractical.
+
+The keypoint gate adds a second contribution beyond size and speed. It adds up to 9.3 accuracy points where training clips per sign are fewest, the gain comes from weighting per clip rather than once per corpus, and because it operates on named coordinates rather than learned embeddings, its selection can be read back onto the body and checked against what linguists already know about how signs are made.
+
+%Harvy: I feel this entire paragraph is  just repeating the limitations already described in section 6. If new things need to be mentioned, they could be added to somewhere else. I added a limitation stating the deplyment measurement for example. Three things follow from the limitations. First, repeating the single-run \waiting{WLASL100} and ASL-Citizen100 comparisons over seeds, and \waiting{pairing the PUCP-132 comparison with Uni-Sign on saved checkpoints}. Second, an end-to-end measurement that includes a browser pose estimator, and a remedy for the short-clip errors on ASL-Citizen100. Third, extending the gate analysis beyond handedness to the other phonological parameters in ASL-LEX, and to the larger vocabularies and continuous signing where a per-sign body-part reading would be most useful.
+\section*{\uppercase{Acknowledgements}}
+
+
+\bibliographystyle{apalike}
+{\small
+\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}
+\bibliography{main}}
+
+\appendix
+\section{\uppercase{Experimental Details}}
+\label{sec:appendix-training}
+
+
+\noindent \textbf{(i) PocketSign.} Training uses AdamW~\cite{loshchilov2019decoupled} at learning rate
+$10^{-3}$ and weight decay $10^{-3}$, with the learning rate annealed by a
+cosine schedule to $10^{-6}$ over the epoch budget, batch size 64, batches
+grouped by clip length to limit padding, and up to 6{,}000 epochs. Training
+stops once the 80-epoch moving average of validation accuracy has not improved
+for 800 epochs, and the checkpoint we keep is the one with the minimum 80-epoch
+moving average of validation loss. No pretraining of any kind is used, and no data outside the target corpus. The recipe was fixed once and used for every corpus; nothing was tuned per corpus on validation. A 6{,}000-epoch budget takes 3.8\,h on PUCP-132, 2.7\,h on LSA64, 2.4\,h on WLASL100, 3.5\,h on ASL-Citizen100 and 15\,h on MSASL100 on one A100.
+
+\noindent \textbf{(ii) \UniCSL{}.} \UniCSL{} was fine-tuned from its released
+Chinese-pretrained weights with its own recipe (\pedit{pose-based}, AdamW, learning rate
+$3\times10^{-4}$, batch size 8). Its published schedule is 20 epochs with cosine decay (the own-recipe rows of Table~\ref{tab:transfer}); to apply our checkpoint rule, we fine-tuned \UniCSL{} under a 2{,}000-epoch cosine schedule and scored its first 200 epochs, over which the learning rate stays at least 97\% of its peak.
+
+\noindent \textbf{(iii) Augmentation.} Augmentation is applied stochastically: the spatial set and the temporal set are each applied independently with probability 0.5. The spatial set includes rotation, shear, zoom and arm articulation, following SPOTER's augmentation suite~\cite{bohavcek2022sign}, plus region dropout. The temporal set resamples the clip to 0.75 or 1.25 of its length, shifts it by up to a fifth of its length, keeps a random window or ordered subset of its frames, or repeats frames at either end; mixup~\cite{zhang2017mixup} is applied separately. 
+%The composition of the spatial set differs by corpus. Left-right flipping mirrors the signer's dominant hand onto the other side of the body and doubles the effective data, which the two small corpora need, so for PUCP-DGI305 and LSA64 flipping is applied and the dedicated region-dropout step is not (regiondropout remains one of the transforms the spatial set can draw at random, so it still reaches about a fifth of their training samples). WLASL, MSASL and ASL-Citizen are large enough not to need mirrored copies, so for them the dominant hand is kept on its own side and the non-dominant hand is instead dropped at random, which trains the model to cope with that hand being missed by the pose estimator.
+
+\subsection*{Latency protocol}
+\label{sec:appendix-latency}
+
+\noindent Every time is the median of 300 runs after 30
+warm-up runs, batch size 1, one clip of 55 frames (50 for the graph models,
+their fixed input length), with the trained models of
+Table~\ref{tab:benchmarks} exported in single precision.
+Table~\ref{tab:laptop} also gives each model's cost per clip in millions of
+multiply-accumulates (MMACs). Encoder only is PocketSign with the gate
+removed, and starred models are our reimplementations.
+
+Server timings use PyTorch 1.13.1, one CPU thread, or the GPU with
+synchronisation. For \UniCSL{} one prediction is its full inference: the pose
+encoder followed by mT5 decoding of the label with four beams.
+
+Browser timings use ONNX Runtime Web 1.19.2 (one thread, SIMD) in Chromium 129
+on the same server. We ported \UniCSL{} as an encoder run once per sign and a
+decoder with a key-value cache, with the same four-beam search, which
+reproduces its PyTorch output. With ONNX Runtime Web's default settings the
+decoder runs out of WebAssembly memory and does not load; with weight
+pre-packing disabled it loads in \UniWasmLoad\,s.
+
+Consumer-hardware timings use the same protocol on Windows 11: a laptop with an Intel Core i7-10750H CPU and an NVIDIA GeForce GTX 1650 Ti GPU (PyTorch 2.5.1), reported in Table~\ref{tab:laptop}, and a desktop with an AMD Ryzen 7 9700X CPU and an NVIDIA RTX 5060 GPU (PyTorch 2.11.0), where \UniCSL{} takes 86.35 and 814.8\,ms and loads in 3.0\,s (33.7\,s on the laptop).
+
+\subsection*{\pedit{Reproduced} baselines\bedit{, seeds} and \bedit{clip length on ASL-Citizen100}}
+\label{sec:appendix-retrained}
+
+\pedit{\noindent Tables~\ref{tab:transfer} and~\ref{tab:benchmarks} report each model at its best seed (seeds 379 to 381; 379 to 382 for PocketSign on LSA64). Over all seeds, top-1 mean $\pm$ standard deviation is, on PUCP-132, 81.06 $\pm$ 0.28\% for PocketSign (seeds 80.74, 81.17, 81.28), 78.76 $\pm$ 1.60\% for Pose-TGCN$^{*}$, 75.04 $\pm$ 2.28\% for SPOTER$^{*}$, 74.33 $\pm$ 0.53\% for SiLT$^{*}$ and 70.18 $\pm$ 1.20\% for GCN-BERT$^{*}$; on WLASL100, 78.94 $\pm$ 0.89\% for PocketSign (77.91, 79.46, 79.46), 77.13 $\pm$ 1.40\% for Pose-TGCN$^{*}$, 70.28 $\pm$ 5.28\% for GCN-BERT$^{*}$, 70.28 $\pm$ 1.95\% for SiLT$^{*}$ and 68.99 $\pm$ 1.78\% for SPOTER$^{*}$. On both corpora PocketSign is ahead of Pose-TGCN$^{*}$ on every seed (by 0.96 to 4.04 points on PUCP-132). On LSA64, four seeds of PocketSign give 98.75 $\pm$ 0.77\% (97.81 to 99.69). With the mean over seeds, Table~\ref{tab:transfer} gives PocketSign $+2.50$ on LSA64 and $-1.81$ on PUCP-132 against \UniCSL{} under the same rule.}
+
+\noindent \pedit{Reproduced} in our pipeline, the baselines score well above their published WLASL100 numbers (SPOTER 63.18, Pose-TGCN 55.43).
+
+Sorting ASL-Citizen100's test clips by length into four equal quarters,
+PocketSign recognises 56.8\% of the shortest (3 to 55 frames), then 77.8,
+85.0 and 81.7\% (longest, 89 to 234 frames). Signer identities are not in our
+copy of the corpus, so a per-signer breakdown was not possible.
+
+\subsection*{The gate analysis}
+\label{sec:appendix-gate}
+
+\noindent Table~\ref{tab:ablation} differs from Table~\ref{tab:benchmarks} in
+two ways. Its MSASL100 sweep used the 3.35M configuration of its caption and was not repeated at 0.61M. The sweeps also use a different batching and epoch budget, so their
+absolute values differ (83.72 against 77.91\% on WLASL100, both seed 379). Only the
+within-row differences are interpreted.
+
+The two controls of Section~\ref{sec:gate_acc} score, on WLASL100, 74.42\%
+without a gate, 77.91\% with a single vector shared by every clip, 83.72\%
+with the per-clip gate, and 75.19\% with the gate's parameters moved to the
+feed-forward layers.
+
+\end{document}
