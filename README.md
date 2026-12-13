@@ -5,6 +5,9 @@ Code for **"PocketSign: Small Enough to Deploy, Strong Enough Without Pretrainin
 PocketSign is a 0.61M-parameter, pose-only transformer for isolated sign language recognition, trained from scratch on
 the target language. A **keypoint gate** weights each of its 192 input coordinates (96 keypoints x 2) per clip, before the encoder.
 
+**Browser demo:** https://vivianahanampa.github.io/pocketSing/ runs PocketSign on test clips entirely in your
+browser (ONNX Runtime Web) and shows the gate weight of every keypoint. Source and build script in [`demo/`](demo/).
+
 > In the code the model is called **`signert`** (`--model_name=signert`, `Src/signert/models/signert.py`).
 > This repository is the lab's SignERT codebase plus the changes listed in **[CHANGES_FROM_SIGNERT.md](CHANGES_FROM_SIGNERT.md)**.
 
@@ -17,6 +20,7 @@ Src/signert/models/          PocketSign (signert.py) and the baselines (others/:
 Src/signert/training/        training loop, metrics, all command-line flags (utils/parameters.py)
 Data/                        96-keypoint definition (points_96.csv) and skeleton (connections_96.csv)
 scripts/                     portable training scripts with the paper's settings
+demo/                        browser demo (static page, ONNX model, sample keypoints) and the script that builds it
 experiments/                 the exact scripts behind every table (lab-server paths); see experiments/README.md
 Notebooks/                   augmentation demos (original SignERT)
 ```
@@ -31,15 +35,20 @@ pip install -r requirements.txt     # Python 3.9, PyTorch 2.2.1 + CUDA 12.1
 
 Each corpus is three HDF5 files, `<prefix>-Train.hdf5`, `<prefix>-Val.hdf5`, `<prefix>-Test.hdf5`, holding RTMPose
 whole-body keypoints reduced to the 96 points of `Data/points_96.csv` (42 face, 21 per hand, 12 upper body),
-normalised by frame width and height. Data is not included in this repository.
+normalised by frame width and height. Data is not included in this repository, apart from the 24 PUCP-132 test clips of the browser demo (`demo/site/data/`).
 
-| Corpus | prefix used in the paper | classes |
-|---|---|---|
-| WLASL100 | `WLASL100_96` | 100 |
-| MSASL100 | `MSASL100_96` | 100 |
-| ASL-Citizen100 | `ASLCitizen100_96` | 100 |
-| LSA64 (signers 1-8 / 9 / 10) | `LSA64_96` | 64 |
-| PUCP-132 | `combined132-96` | 132 |
+| Corpus | prefix used in the paper | classes | source |
+|---|---|---|---|
+| WLASL100 | `WLASL100_96` | 100 | https://dxli94.github.io/WLASL/ |
+| MSASL100 | `MSASL100_96` | 100 | https://www.microsoft.com/en-us/research/project/ms-asl/ |
+| ASL-Citizen100 | `ASLCitizen100_96` | 100 | https://www.microsoft.com/en-us/research/project/asl-citizen/ |
+| LSA64 (signers 1-8 / 9 / 10) | `LSA64_96` | 64 | https://facundoq.github.io/datasets/lsa64/ |
+| PUCP-132 | `combined132-96` | 132 | studio recording: released with this paper (see below); PUCP-305: https://hdl.handle.net/20.500.12534/JU4OLG; Aprendo en Casa (PeruSIL): https://github.com/gissemari/PeruvianSignLanguage |
+
+`experiments/pucp132_data/` builds PUCP-132 from its three sources (RTMPose keypoints, then the 96-point HDF5 files).
+
+**Released with this paper:** the PUCP-132 studio recording (100 Peruvian signs by 50 signers, 4,996 clips) as 96-keypoint
+HDF5 files with the splits, the trained weights and their ONNX export: **[link to be added]**.
 
 ## Train
 

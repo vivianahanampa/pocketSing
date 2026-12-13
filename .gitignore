@@ -17,3 +17,6 @@ wandb/
 experiments/latency/wasm/node_modules/
 experiments/latency/wasm/models/
 .env
+# the browser demo ships its own small model and sample keypoints
+!demo/site/models/*.onnx
+!demo/site/data/**/*.bin

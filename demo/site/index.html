@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PocketSign: browser demo</title>
+<meta name="description" content="PocketSign, a 0.61M-parameter sign language recogniser, running entirely in your browser.">
+<link rel="stylesheet" href="style.css">
+<script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.19.2/dist/ort.min.js"></script>
+</head>
+<body>
+<header>
+  <h1>PocketSign <span class="sub">browser demo</span></h1>
+  <p class="lede">A 0.61M-parameter sign language recogniser running <b>entirely in your browser</b>
+    (ONNX Runtime Web, WebAssembly, one thread). Pick a test clip: the page plays its body keypoints,
+    recognises the sign on your device and shows which keypoints the <b>keypoint gate</b> weighted.</p>
+  <nav><a href="https://github.com/vivianahanampa/pocketSing">Code</a> · <a href="#data">Data and models</a> · <a href="#about">How it works</a></nav>
+</header>
+
+<main>
+  <section class="panel" id="picker">
+    <label for="corpus">Corpus</label>
+    <select id="corpus"></select>
+    <p id="corpus-note" class="note"></p>
+    <h2>Test clips</h2>
+    <div id="clips" class="clips" role="list"></div>
+    <details class="upload">
+      <summary>Use your own keypoints</summary>
+      <p>A JSON file <code>{"frames": [[[x, y] × 96] × T]}</code>: the 96 keypoints of
+        <a href="https://github.com/vivianahanampa/pocketSing/blob/main/Data/points_96.csv">points_96.csv</a>, in that order,
+        from RTMPose whole-body, divided by the frame width and height. Missing points are (0, 0).
+        <a id="example-link" href="#">Download a test clip in this format.</a></p>
+      <input type="file" id="file" accept=".json,application/json">
+    </details>
+  </section>
+
+  <section class="panel" id="viewer">
+    <canvas id="canvas" width="640" height="560" aria-label="Animated keypoints of the selected clip"></canvas>
+    <div class="controls">
+      <button id="play" type="button">Pause</button>
+      <input id="scrub" type="range" min="0" max="0" value="0" aria-label="Frame">
+      <span id="frame-label" class="mono">0 / 0</span>
+    </div>
+    <div class="controls">
+      <label><input type="checkbox" id="show-gate" checked> Colour keypoints by gate weight</label>
+      <span class="legend"><span class="ramp"></span> low → high</span>
+    </div>
+  </section>
+
+  <section class="panel" id="result">
+    <h2>Recognition</h2>
+    <div id="status" class="note">Loading the model…</div>
+    <div id="truth"></div>
+    <ol id="top5" class="top5"></ol>
+    <dl id="stats" class="stats"></dl>
+    <h3>Gate weight by body region</h3>
+    <div id="regions" class="regions"></div>
+    <p class="note">Mean gate weight of each region's keypoints for this clip. The gate reads the whole clip once and
+      scales each of the 192 input coordinates before the encoder.</p>
+  </section>
+</main>
+
+<section class="text" id="about">
+  <h2>How it works</h2>
+  <p>The clips were recorded on video and turned into 2-D keypoints offline with RTMPose whole-body; this page loads
+    only those keypoints, never video. In the browser it keeps the frames the evaluation code keeps (at least one hand
+    visible, fewer than 75% of keypoints missing, some motion since the previous frame), centres the coordinates and
+    runs PocketSign. The model and this preprocessing were checked against the PyTorch evaluation on every clip of each
+    test set: the top-1 prediction agrees on all of them.</p>
+  <p>The timing shown is the median of 20 runs of the model alone on this device. The paper reports 3.4 ms in a
+    browser and 1.3 ms on a laptop CPU (clip length 55 frames; time grows with the number of frames).</p>
+  <p>The clips listed are a fixed random sample of test clips, one per sign, including ones the model gets wrong.
+    The accuracy shown for each corpus is over its whole test set.</p>
+</section>
+
+<section class="text" id="data">
+  <h2>Data and models</h2>
+  <p>Model files used here: <span id="model-links"></span> (ONNX, opset 17; input <code>x</code> of shape
+    [1, T, 192], outputs <code>logits</code> and <code>gate</code>; class names in each corpus's
+    <code>data/&lt;corpus&gt;/clips.json</code>). Code, training recipe and the script that builds
+    this page (<code>demo/build_demo.py</code>) are in the <a href="https://github.com/vivianahanampa/pocketSing">repository</a>,
+    whose README lists where to obtain each corpus.</p>
+</section>
+
+<footer>PocketSign · Apache 2.0 · corpora under their own licences</footer>
+<pre id="selftest" hidden></pre>
+<script src="app.js"></script>
+</body>
+</html>
